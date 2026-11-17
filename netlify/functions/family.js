@@ -48,8 +48,9 @@ exports.handler=async event=>{
    const invitedFamily=(await rest(`families?id=eq.${inv.family_id}&select=owner_id,name&limit=1`))?.[0]; const inviteFeature=coupleFamily(invitedFamily)?'couple':'family'; if(!invitedFamily || !(await hasFeature(rest,invitedFamily.owner_id,inviteFeature)))return out(403,{error:inviteFeature==='couple'?'O plano Casal do responsável precisa estar ativo.':'O plano Família do responsável precisa estar ativo.'});
    const count=(await rest(`family_members?family_id=eq.${inv.family_id}&select=id`))?.length||0; const max=coupleFamily(invitedFamily)?2:4;if(count>=max)return out(409,{error:`Este espaço já tem ${max} membros.`});
    if(coupleFamily(invitedFamily)){await rest('rpc/bivvo_accept_couple_invite',{method:'POST',body:{p_user:user.id,p_code:inviteCode,p_name:clean(user.user_metadata?.full_name||user.email?.split('@')[0],50)}});return out(200,{ok:true,data:await familyFor(user.id)});}
-   await rest('family_members',{method:'POST',body:{family_id:inv.family_id,user_id:user.id,role:inv.role==='editor'?'editor':'viewer',display_name:clean(user.user_metadata?.full_name||user.email?.split('@')[0],50)},prefer:'return=minimal'});
-   await rest(`family_invites?id=eq.${inv.id}`,{method:'PATCH',body:{accepted_at:new Date().toISOString(),accepted_by:user.id},prefer:'return=minimal'}); return out(200,{ok:true,data:await familyFor(user.id)});
+   // A RPC bloqueia convite e família: vaga e uso único são confirmados na mesma transação.
+   await rest('rpc/bivvo_accept_family_invite',{method:'POST',body:{p_user:user.id,p_code:inviteCode,p_name:clean(user.user_metadata?.full_name||user.email?.split('@')[0],50)}});
+   return out(200,{ok:true,data:await familyFor(user.id)});
   }
   const data=await familyFor(user.id); if(!data)return out(404,{error:'Você ainda não participa de um Espaço Família.'}); const me=data.membership; const manage=me.role==='owner'; const edit=manage||me.role==='editor'; if(!data.active && !['leave'].includes(action))return out(403,{error:data.kind==='couple'?'O plano Casal ou Família do responsável precisa estar ativo para alterar este espaço.':'O plano Família do responsável precisa estar ativo para alterar este espaço.'});
   if(action==='invite'){

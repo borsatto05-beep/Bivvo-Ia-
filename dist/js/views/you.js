@@ -330,7 +330,7 @@ async function deleteAccount() {
   toast('Abrindo confirmação para excluir a conta…');
   let confirmed = false;
   try {
-    confirmed = await confirmSheet({ title: 'Excluir conta definitivamente?', message: 'Sua conta e todos os dados financeiros serão apagados para sempre. Esta ação não pode ser desfeita. Digite EXCLUIR no campo abaixo para liberar o botão.', confirmLabel: 'Continuar', danger: true, requireText: 'EXCLUIR' });
+    confirmed = await confirmSheet({ title: 'Excluir conta definitivamente?', message: 'Suas assinaturas serão canceladas antes de apagar sua conta e todos os dados financeiros para sempre. Esta ação não pode ser desfeita. Digite EXCLUIR no campo abaixo para liberar o botão.', confirmLabel: 'Continuar', danger: true, requireText: 'EXCLUIR' });
   } catch (e) {
     console.error('Falha ao abrir confirmação de exclusão:', e);
     toast('Não foi possível abrir a confirmação. Atualize o Bivvo e tente novamente.', { tone: 'warn' });

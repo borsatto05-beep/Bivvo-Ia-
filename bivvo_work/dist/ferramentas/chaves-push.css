@@ -1,7 +1,0 @@
-body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f6f5f0;color:#1b2421}
-main{max-width:620px;margin:0 auto;padding:32px 20px}
-h1{font-size:1.5rem;margin:0 0 8px}
-button{font:inherit;font-weight:700;color:#fff;background:linear-gradient(120deg,#37b484,#34ab7d);border:0;border-radius:14px;padding:12px 18px;cursor:pointer}
-label{display:grid;gap:6px;margin:18px 0;font-weight:700}
-textarea{font:13px/1.4 ui-monospace,monospace;padding:10px;border:1px solid #e5eeeb;border-radius:12px;resize:vertical;word-break:break-all}
-small{font-weight:400;color:#66756f}
