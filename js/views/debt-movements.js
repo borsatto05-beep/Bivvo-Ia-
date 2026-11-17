@@ -11,7 +11,7 @@ export function openDebtMovement(id,kind,onDone,{settle=false}={}) {
   const date=h('input.input',{type:'date',value:today(),max:today(),'aria-label':'Data da movimentação'});
   const method=h('select.input',{'aria-label':'Forma de pagamento'},store.METHODS.filter(m=>m!=='Crédito').map(m=>h('option',{value:m},m)));
   method.value=tx.method==='Crédito'?'PIX':tx.method;
-  const cash=h('input',{type:'checkbox'});
+  const cash=h('select.input',{'aria-label':'Adicionar o valor ao saldo?'},h('option',{value:''},'Selecione uma opção'),h('option',{value:'yes'},'Sim, adicionar ao saldo'),h('option',{value:'no'},'Não, só aumentar a dívida'));
   const note=h('textarea.input',{rows:2,maxLength:300,'aria-label':'Observação',placeholder:'Ex.: pagamento via Pix ou novo valor emprestado'});
   const preview=h('p.calc',{role:'status'}),error=h('p.form-msg',{role:'alert'});
   const refresh=()=>{
@@ -22,16 +22,17 @@ export function openDebtMovement(id,kind,onDone,{settle=false}={}) {
   let saved=false;
   const form=h('form.form',{onsubmit:e=>{
     e.preventDefault();if(saved)return;error.textContent='';
+    if(!payment&&!cash.value){error.textContent='Informe se o valor deve ser adicionado ao saldo.';return;}
     try{
-      store.commit(s=>addDebtMovement(s,id,{kind,amount:parseMoney(amount.value),date:date.value,method:method.value,note:note.value,cashReceived:cash.checked}),{reason:'debt-movement'});
+      store.commit(s=>addDebtMovement(s,id,{kind,amount:parseMoney(amount.value),date:date.value,method:method.value,note:note.value,cashReceived:cash.value==='yes'}),{reason:'debt-movement'});
       saved=true;sheet.close();toast(payment?'Abatimento registrado':'Acréscimo registrado');
       setTimeout(()=>onDone?.(),150);
     }catch(e){error.textContent=e.message;}
   }},h('p.notice',tx.desc),field(payment?'Quanto você pagou?':'Quanto aumentou a dívida?',amount),
   field('Data da movimentação',date),field('Forma de pagamento',method),
-  !payment?h('label.toggle',h('span',h('b','O dinheiro entrou no meu saldo'),h('small','Marque se você recebeu o valor emprestado. Não conta como renda.')),cash):null,
+  !payment?field('Adicionar o valor ao saldo?',cash):null,
   field('Observação (opcional)',note),preview,
-  h('p.muted.sm',payment?'O valor pago sai do saldo na data informada. A dívida só fica paga quando não restar saldo devedor.':'O acréscimo aumenta o saldo devedor. Se for juros ou uma cobrança adicional, deixe a entrada de dinheiro desmarcada.'),error);
+  h('p.muted.sm',payment?'O valor pago sai do saldo na data informada. O histórico fica nesta transação, sem criar outra linha no extrato. A dívida só fica paga quando não restar saldo devedor.':'O acréscimo fica no histórico desta transação. Se você recebeu dinheiro emprestado, escolha adicionar ao saldo; para juros ou cobranças adicionais, escolha só aumentar a dívida.'),error);
   const sheet=openSheet({title:payment?'Abater pagamento':'Acrescentar à dívida',content:form,footer:[h('button.btn.primary',{type:'button',onclick:()=>form.requestSubmit()},'Registrar movimentação')]});
 }
 

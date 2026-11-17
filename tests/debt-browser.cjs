@@ -24,22 +24,40 @@ const fs=require('node:fs');
    const tx=s.transactions.find(t=>t.debtLedger)||s.transactions.find(t=>t.id==='debt');
    return {value:tx?.value,status:tx?.status,balance:F.computeFresh(()=>F.balance(s)),history:tx?.debtLedger?Object.values(tx.debtLedger.movements):[],count:s.transactions.length};
   });
+  let checkedQuestion=false;
   async function move(button,amount,cash=false){
    await dialog().getByRole('button',{name:button,exact:true}).click();
    await dialog().getByRole('textbox',{name:'Valor da movimentação',exact:true}).fill(String(amount));
-   if(cash)await dialog().getByRole('checkbox').check();
+   if(button==='Acrescentar à dívida'){
+    if(!checkedQuestion){
+      await dialog().getByRole('button',{name:'Registrar movimentação',exact:true}).click();
+      await dialog().getByText('Informe se o valor deve ser adicionado ao saldo.',{exact:true}).waitFor();
+      checkedQuestion=true;
+    }
+    await dialog().getByRole('combobox',{name:'Adicionar o valor ao saldo?',exact:true}).selectOption(cash?'yes':'no');
+   }
    await dialog().getByRole('textbox',{name:'Observação',exact:true}).fill('Movimentação de teste');
    await dialog().getByRole('button',{name:'Registrar movimentação',exact:true}).click();
    await dialog().getByText('Histórico da dívida',{exact:true}).waitFor();
   }
   await move('Abater pagamento',100);
-  let state=await snapshot();assert.equal(state.value,700);assert.equal(state.status,'Pendente');assert.equal(state.balance,1900);
+  let state=await snapshot();assert.equal(state.count,2);assert.equal(state.value,700);assert.equal(state.status,'Pendente');assert.equal(state.balance,1900);
   await move('Acrescentar à dívida',100);
   state=await snapshot();assert.equal(state.value,800);assert.equal(state.balance,1900);
   await move('Acrescentar à dívida',100,true);
-  state=await snapshot();assert.equal(state.value,900);assert.equal(state.balance,2000);
+  state=await snapshot();assert.equal(state.count,2);assert.equal(state.value,900);assert.equal(state.balance,2000);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   if(process.env.BIVVO_SCREENSHOT_PATH)await page.screenshot({path:process.env.BIVVO_SCREENSHOT_PATH});
+  await page.waitForTimeout(300);
+  await page.evaluate(async()=>{(await import('/js/ui.js')).closeAllSheets();});
+  await page.waitForTimeout(180);
+  await page.evaluate(async()=>{(await import('/js/nav.js')).go('extrato');});
+  await page.locator('#view button.tx').filter({hasText:'Dívida de teste'}).waitFor();
+  assert.equal(await page.locator('#view button.tx').filter({hasText:'Abatimento:'}).count(),0);
+  assert.equal(await page.locator('#view button.tx').filter({hasText:'Valor emprestado:'}).count(),0);
+  await page.waitForTimeout(350);
+  await page.locator('#view button.tx').filter({hasText:'Dívida de teste'}).click();
+  await page.waitForTimeout(300);
   await move('Quitar saldo restante',900);
   state=await snapshot();assert.equal(state.value,0);assert.equal(state.status,'Pago');assert.equal(state.balance,1100);assert.equal(state.history.length,4);
   await dialog().getByText('Histórico da dívida',{exact:true}).click();

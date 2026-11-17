@@ -1,4 +1,4 @@
-/* Dívidas em despesas normais. O histórico é a fonte; saldo e saídas são derivados.
+/* Dívidas em despesas normais. O histórico fica no próprio lançamento; o caixa é calculado sem criar transações.
    Movimentos por id permitem mesclar lançamentos feitos em aparelhos diferentes. */
 import {round2, today, uid} from './util.js';
 
@@ -38,23 +38,23 @@ export function voidDebtMovement(s,id,eventId) {
   tx.debtLedger={...tx.debtLedger,movements:{...tx.debtLedger.movements,[eventId]:{...m,voided:true,voidedAt:Date.now()}}};
   normalizeDebts(s);
 }
+export function debtPaidInPeriod(tx,from,to) {
+  return round2(debtSummary(tx).history.filter(m=>!m.voided&&m.kind==='payment'&&m.date>=from&&m.date<=to).reduce((sum,m)=>sum+cents(m.amount),0)/100);
+}
+export function debtCashImpact(tx,asOf=today()) {
+  return round2(debtSummary(tx).history.filter(m=>!m.voided&&m.date<=asOf).reduce((sum,m)=>sum+(m.kind==='payment'?-cents(m.amount):m.cashReceived?cents(m.amount):0),0)/100);
+}
 export function normalizeDebts(s) {
-  // Linhas de caixa não são editáveis separadamente; são reconstruídas do histórico.
+  // Migra a versão que criava linhas derivadas. O histórico permanece no pai;
+  // tombstones impedem que as linhas antigas voltem na próxima mesclagem.
+  s.deletedRecords ||= {};
+  for(const tx of s.transactions)if(tx.debtParentId)s.deletedRecords[tx.id] ||= new Date().toISOString();
   s.transactions=s.transactions.filter(t=>!t.debtParentId);
-  const generated=[];
   for(const tx of s.transactions) {
     if(!hasDebtHistory(tx))continue;
     const sum=debtSummary(tx);
     tx.value=round2(sum.remaining);
     tx.status=sum.remaining>0?'Pendente':'Pago';
     delete tx.paidAt;
-    for(const m of sum.history) {
-      if(m.voided || (m.kind!=='payment' && !(m.kind==='increase'&&m.cashReceived)))continue;
-      generated.push({id:`${tx.id}:debt:${m.id}`,debtParentId:tx.id,debtMovementId:m.id,
-        type:m.kind==='payment'?'expense':'income',transactionRole:m.kind==='payment'?'debt_payment':'debt_borrowing',
-        value:m.amount,date:m.date,status:'Pago',method:m.method,cat:m.kind==='payment'?tx.cat:'Empréstimo recebido',
-        desc:`${m.kind==='payment'?'Abatimento':'Valor emprestado'}: ${tx.desc}`,note:m.note,createdAt:m.createdAt});
-    }
   }
-  s.transactions.push(...generated);
 }

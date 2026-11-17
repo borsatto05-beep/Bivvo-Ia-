@@ -8,9 +8,9 @@ Abra uma despesa pendente no extrato, no início ou na agenda. Os botões no rod
 - Cada movimento registra tipo, valor, data, forma e observação. O estorno preserva o registro e recalcula os saldos; para corrigir um movimento, estorne e registre o correto.
 - Pagamentos não podem ultrapassar o saldo devedor. São aceitas datas até hoje. Caso dois aparelhos registrem pagamentos simultâneos que, juntos, excedam a dívida, ambos são preservados e o crédito excedente aparece no detalhe.
 
-O abatimento gera uma saída de caixa na data escolhida e reduz o valor pendente. Os relatórios somam a parte paga e o saldo pendente sem duplicar o gasto. O histórico é a fonte desses lançamentos: abrir um pagamento no extrato leva à dívida original, impedindo edição isolada que desalinhe o saldo.
+O abatimento desconta do saldo na data escolhida e reduz o valor pendente, sem criar outra transação no extrato. Os relatórios somam a parte paga e o saldo pendente sem duplicar o gasto. Todo o histórico fica dentro da transação original. Os cálculos de caixa e relatórios leem esse histórico diretamente, sem criar linhas adicionais. Ao abrir dados da versão anterior, os lançamentos derivados são removidos e o histórico original é preservado.
 
-O acréscimo não gera uma entrada por padrão. Se você recebeu dinheiro emprestado, marque **O dinheiro entrou no meu saldo**. Esse valor afeta o caixa sem ser contado como renda. Juros ou encargos devem ficar sem essa opção.
+Ao acrescentar um valor, é obrigatório responder **Adicionar o valor ao saldo?**: **Sim, adicionar ao saldo** ou **Não, só aumentar a dívida**. A opção Sim afeta o caixa sem contar como renda e sem criar uma transação separada. Para juros ou encargos, escolha Não.
 
 Depois do primeiro movimento, **Editar** altera descrição, vencimento, categoria e observação; alterações de valor e quitação passam pelo histórico. A exclusão da dívida inclui seus lançamentos de caixa e pede confirmação. O botão Desfazer recupera a dívida e o histórico com novos identificadores.
 
