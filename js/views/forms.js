@@ -1,3 +1,5 @@
+import {canManageDebt,hasDebtHistory,debtSummary} from '../debt-ledger.js';
+import {openDebtMovement,debtHistory,openDebtMetadata} from './debt-movements.js';
 import {BANKS,cardBank} from '../bank-identity.js';
 import {recurringMonthValue,setRecurringMonthValue} from '../recurring-values.js';
 import {categoryPicker} from '../category-picker.js';
@@ -105,6 +107,8 @@ export function openQuickAdd() {
 export function openTxForm({ mode, tx, preset = {} } = {}) {
   const s = S(), company=store.activeFinanceProfile()==='company';
   if(tx&&!store.recordVisible(tx))return;
+  if(tx?.debtParentId){openTxDetail(tx.debtParentId);return;}
+  if(hasDebtHistory(tx)){openDebtMetadata(tx.id,()=>openTxDetail(tx.id));return;}
   if(tx?.loanPaymentId){openLoanPaymentEditor(tx.loanPaymentId);return;}
   if(tx?.locked || tx?.immutable){toast('Este lançamento está protegido e não pode ser editado.');return;}
   const editing = !!tx;
@@ -188,7 +192,7 @@ export function openTxForm({ mode, tx, preset = {} } = {}) {
   sync();
 
   const footer = [];
-  if (editing) footer.push(h('button.btn.ghost.danger-text', { type: 'button', onclick: () => { sheet.close(); deleteTx(tx); } }, 'Excluir'));
+  if (editing) footer.push(h('button.btn.ghost.danger-text', { type: 'button', onclick: () => { sheet.close(); setTimeout(()=>deleteTx(tx),150); } }, 'Excluir'));
   footer.push(h('button.btn.primary', { type: 'button', onclick: () => form.requestSubmit() }, editing ? 'Salvar alterações' : 'Adicionar'));
   const sheet = openSheet({ title: editing ? 'Editar lançamento' : (mode === 'income' ? (company?'Nova receita':'Nova entrada') : mode === 'card' ? 'Compra no cartão' : (company?'Nova despesa':'Novo gasto')), content: form, footer });
 
@@ -257,6 +261,7 @@ export function openTxForm({ mode, tx, preset = {} } = {}) {
 export function openTxDetail(id) {
   const s = S(), tx = s.transactions.find(t => t.id === id);
   if (!tx || !store.recordVisible(tx)) return;
+  if(tx.debtParentId){openTxDetail(tx.debtParentId);return;}
   const rows = [];
   const row = (k, v) => rows.push(h('div.kv', h('span', k), h('b', v)));
   row('Data', dayLabel(tx.date) + ' · ' + shortDate(tx.date));
@@ -278,10 +283,11 @@ export function openTxDetail(id) {
   if (tx.fixedId) row('Recorrência', 'Todo mês');
   if (tx.isLoan) row('Empréstimo', `${tx.loanPerson || '—'} · total ${money(tx.loanTotal)}`);
   if (tx.note) row('Observação', tx.note);
+  if(hasDebtHistory(tx)){const d=debtSummary(tx);row('Valor inicial',money(d.opening));row('Acrescentado',money(d.added));row('Total abatido',money(d.paid));row('Saldo devedor',money(d.remaining));if(d.credit>0)row('Crédito por pagamentos excedentes',money(d.credit));}
   const hr = F.hourlyRate(s);
   const work = tx.type === 'expense' && hr > 0 && !F.isSave(tx) ? h('div.work', h('span', { 'aria-hidden': 'true' }, '⏱'), h('p', `Isso equivale a cerca de `, h('b', fmtHours(tx.value / hr)), ' do que você recebe por hora trabalhada.')) : null;
-  const actions = [];
-  if(canFavorite(tx)&&!F.isSave(tx)){
+  const actions = [],debtActions=[];
+  if(canFavorite(tx)&&!F.isSave(tx)&&!hasDebtHistory(tx)){
     const favorite=h('button.btn.ghost',{type:'button',onclick:()=>{const active=toggleFavorite(tx);favorite.textContent=active?'★ Remover dos favoritos':'☆ Favoritar gasto';toast(active?'Gasto favoritado. Você pode repetir no início.':'Gasto removido dos favoritos.');}},isFavorite(tx.id)?'★ Remover dos favoritos':'☆ Favoritar gasto');actions.push(favorite);
     actions.push(h('button.btn',{type:'button',onclick:()=>{sheet.close();setTimeout(()=>openTxForm({mode:'expense',preset:{desc:tx.desc,value:tx.value,cat:tx.cat,method:tx.method}}),120);}},'Repetir gasto'));
   }
@@ -299,30 +305,41 @@ export function openTxDetail(id) {
     actions.push(h('button.btn.primary',{type:'button',onclick:()=>{sheet.close();setTimeout(()=>openLoanPaymentEditor(tx.loanPaymentId),120);}},'Editar pagamento'));
     actions.push(h('button.btn.ghost.danger-text',{type:'button',onclick:()=>{sheet.close();setTimeout(()=>deleteLoanPaymentById(tx.loanPaymentId),120);}},'Excluir pagamento'));
   }else{
+    if(canManageDebt(tx)){
+      if(debtSummary(tx).remaining>0)debtActions.push(h('button.btn.primary',{type:'button',onclick:()=>{sheet.close();setTimeout(()=>openDebtMovement(id,'payment',()=>openTxDetail(id)),150);}},'Abater pagamento'));
+      debtActions.push(h('button.btn',{type:'button',onclick:()=>{sheet.close();setTimeout(()=>openDebtMovement(id,'increase',()=>openTxDetail(id)),150);}},'Acrescentar à dívida'));
+      if(hasDebtHistory(tx)&&debtSummary(tx).remaining>0)actions.push(h('button.btn',{type:'button',onclick:()=>{sheet.close();setTimeout(()=>openDebtMovement(id,'payment',()=>openTxDetail(id),{settle:true}),150);}},'Quitar saldo restante'));
+
+    }
     if(tx.method==='Crédito'){const c=F.cardByName(tx.card,s),inv=c&&F.cardStatus(c,s).invoices.find(i=>i.ym===F.txInvoice(tx,s));if(inv?.unpaid>0.004)actions.push(h('button.btn.primary',{type:'button',onclick:()=>{sheet.close();setTimeout(()=>payInvoice(c,inv,{early:inv.state==='aberta'}),250);}},'Pagar fatura'));}
-    if (tx.method !== 'Crédito') actions.push(h('button.btn', { type: 'button', onclick: () => { sheet.close(); store.commit(st => { const t = st.transactions.find(x => x.id === id); if (!t) return; t.status = t.status === 'Pago' ? 'Pendente' : 'Pago'; if (t.status === 'Pago' && t.date > today()) t.paidAt = today(); if (t.status !== 'Pago') delete t.paidAt; }); toast(tx.status === 'Pago' ? 'Marcado como pendente' : (tx.type === 'income' ? 'Marcado como recebido' : 'Marcado como pago')); } }, tx.status === 'Pago' ? 'Marcar como pendente' : (tx.type === 'income' ? 'Marcar como recebido' : 'Marcar como pago')));
-    if(tx.fixedId){const fixed=s.fixed.find(f=>f.id===tx.fixedId);if(fixed)actions.push(h('button.btn.primary',{type:'button',onclick:()=>{sheet.close();setTimeout(()=>openFixedMonthValue(fixed,ymOf(tx.date)),150);}},'Alterar valor só deste mês'));}
+    if (tx.method !== 'Crédito' && !hasDebtHistory(tx)) actions.push(h('button.btn', { type: 'button', onclick: () => { sheet.close(); store.commit(st => { const t = st.transactions.find(x => x.id === id); if (!t) return; t.status = t.status === 'Pago' ? 'Pendente' : 'Pago'; if (t.status === 'Pago' && t.date > today()) t.paidAt = today(); if (t.status !== 'Pago') delete t.paidAt; }); toast(tx.status === 'Pago' ? 'Marcado como pendente' : (tx.type === 'income' ? 'Marcado como recebido' : 'Marcado como pago')); } }, tx.status === 'Pago' ? 'Marcar como pendente' : (tx.type === 'income' ? 'Marcar como recebido' : 'Marcar como pago')));
+    if(tx.fixedId&&!hasDebtHistory(tx)){const fixed=s.fixed.find(f=>f.id===tx.fixedId);if(fixed)actions.push(h('button.btn.primary',{type:'button',onclick:()=>{sheet.close();setTimeout(()=>openFixedMonthValue(fixed,ymOf(tx.date)),150);}},'Alterar valor só deste mês'));}
     actions.push(h('button.btn', { type: 'button', onclick: () => { sheet.close(); setTimeout(() => openTxForm({ tx }), 120); } }, 'Editar'));
     if (tx.installmentId) actions.push(h('button.btn.ghost.danger-text', { type: 'button', onclick: () => { sheet.close(); deleteInstallmentGroup(tx.installmentId); } }, 'Excluir compra inteira'));
-    actions.push(h('button.btn.ghost.danger-text', { type: 'button', onclick: () => { sheet.close(); deleteTx(tx); } }, tx.installmentId ? 'Excluir só esta parcela' : 'Excluir'));
+    actions.push(h('button.btn.ghost.danger-text', { type: 'button', onclick: () => { sheet.close(); setTimeout(()=>deleteTx(tx),150); } }, tx.installmentId ? 'Excluir só esta parcela' : 'Excluir'));
   }
   const sheet = openSheet({
-    label: tx.desc,
-    content: [h('div.detail-head', h('span.tx-ico.lg', { 'aria-hidden': 'true' }, catIcon(tx.cat)), h('h2', tx.desc), h('p.detail-amount' + (tx.type === 'income' ? '.in' : ''), (tx.type === 'income' ? '+ ' : '') + money(tx.value))), work, h('div.kvs', rows), h('div.stack-actions', actions)]
+    label: tx.desc, footer:debtActions.length?debtActions:null,
+    content: [h('div.detail-head', h('span.tx-ico.lg', { 'aria-hidden': 'true' }, catIcon(tx.cat)), h('h2', tx.desc), h('p.detail-amount' + (tx.type === 'income' ? '.in' : ''), (tx.type === 'income' ? '+ ' : '') + money(tx.value))), work, h('div.kvs', rows), h('div.stack-actions', actions), hasDebtHistory(tx)?debtHistory(tx,()=>{sheet.close();setTimeout(()=>openTxDetail(id),150);}):null]
   });
 }
 export const fmtHours = hrs => hrs < 1 ? `${Math.max(1, Math.round(hrs * 60))} min` : hrs < 10 ? `${hrs.toFixed(1).replace('.', ',')} h` : `${Math.round(hrs)} h`;
 
-export function deleteTx(tx) {
+export async function deleteTx(tx) {
+  if(tx?.debtParentId){openTxDetail(tx.debtParentId);return;}
+  if(hasDebtHistory(tx)){
+    if(!await confirmSheet({title:'Excluir dívida e histórico?',message:'A dívida e suas movimentações serão removidas, incluindo os pagamentos registrados no saldo.',confirmLabel:'Excluir dívida',danger:true}))return;
+  }
   if(tx?.loanPaymentId){deleteLoanPaymentById(tx.loanPaymentId);return;}
   if(tx?.locked || tx?.immutable){toast('Este lançamento está protegido e não pode ser excluído.');return;}
   let removed = null;
   store.commit(s => {
     const i = s.transactions.findIndex(t => t.id === tx.id); if (i < 0) return;
     removed = s.transactions.splice(i, 1)[0];
+    if(hasDebtHistory(removed))s.transactions=s.transactions.filter(t=>t.debtParentId!==removed.id);
   });
   store.markDeleted(tx.id);
-  if (removed) toast('Lançamento excluído', { action: { label: 'Desfazer', fn: () => { store.restoreRecords({transactions:[removed]}); } } });
+  if (removed) toast('Lançamento excluído', { action: { label: 'Desfazer', fn: () => { const copy=JSON.parse(JSON.stringify(removed));if(copy.debtLedger)copy.debtLedger.movements=Object.fromEntries(Object.values(copy.debtLedger.movements).map(m=>[uid(),m]));store.restoreRecords({transactions:[copy]}); } } });
 }
 export async function deleteCardPayment(payment) {
   if(!payment || !F.isCardPayment(payment)) return;

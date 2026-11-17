@@ -1,3 +1,4 @@
+import {hasDebtHistory,debtPaidInPeriod,debtCashImpact} from './debt-ledger.js';
 import { isInvestmentDividend, dividendAssetId } from './investment-income.js';
 /* Bivvo — motor financeiro (funções puras sobre o estado).
    Convenções:
@@ -22,7 +23,7 @@ export {isCapitalTransfer};
 /* Ajuste/saldo inicial (kind 'opening') só ancora o saldo: nunca é gasto nem renda. */
 export const isSpend = t => t.type === 'expense' && !isSave(t) && !isLoanPrincipalOut(t) && !isCardPayment(t) && !isOpening(t) && !isCapitalTransfer(t);
 
-export const isRealIncome = t => t.type === 'income' && !isOpening(t) && !isWithdraw(t) && !isCapitalTransfer(t) && incomeAmount(t)>0;
+export const isRealIncome = t => t.type === 'income' && t.transactionRole !== 'debt_borrowing' && !isOpening(t) && !isWithdraw(t) && !isCapitalTransfer(t) && incomeAmount(t)>0;
 export const isCredit = t => t.type === 'expense' && t.method === 'Crédito';
 export const isPaid = t => t.status === 'Pago';
 const effDate = t => t.paidAt || t.date;
@@ -53,12 +54,15 @@ export function monthSummary(ym, s = getState()) {
     const planned = isCur ? sum(all.filter(t => isSpend(t) && t.date > t0)) : 0;
     const income = sum(all.filter(isRealIncome),incomeAmount);
     const incomePaid = sum(all.filter(t => isRealIncome(t) && isPaid(t)),incomeAmount);
-    const spend = sum(rows.filter(isSpend));
-    const spendPaid = sum(rows.filter(t => isSpend(t) && isPaid(t)));
+    const debtRows=s.transactions.filter(t=>hasDebtHistory(t)&&isSpend(t));
+    const debtPaid=debtRows.reduce((sum,t)=>sum+debtPaidInPeriod(t,ym+'-01',ym+'-31'),0);
+    const spend = sum(rows.filter(isSpend))+debtPaid;
+    const spendPaid = sum(rows.filter(t => isSpend(t) && isPaid(t)))+debtPaid;
     const saved = sum(rows.filter(isSave)) - sum(rows.filter(isWithdraw)) + legacyInvestedIn(ym, s);
     const pendingBills = sum(all.filter(t => t.type === 'expense' && !isCredit(t) && !isPaid(t)));
     const byCat = new Map();
     for (const t of rows) if (isSpend(t)) byCat.set(t.cat, (byCat.get(t.cat) || 0) + t.value);
+    for(const t of debtRows){const paid=debtPaidInPeriod(t,ym+'-01',ym+'-31');if(paid)byCat.set(t.cat,(byCat.get(t.cat)||0)+paid);}
     const cats = [...byCat.entries()].map(([cat, value]) => ({ cat, value: round2(value), share: spend ? value / spend : 0 })).sort((a, b) => b.value - a.value);
     return { ym, income: round2(income), incomePaid: round2(incomePaid), spend: round2(spend), spendPaid: round2(spendPaid), saved: round2(Math.max(0, saved)),
       result: round2(income - spend - planned), planned: round2(planned), pendingBills: round2(pendingBills), cats, count: all.length };
@@ -70,6 +74,12 @@ export function monthSummary(ym, s = getState()) {
 export function monthCommittedExpenseItems(ym, s = getState()) {
   return s.transactions.flatMap(t => {
     if (!isSpend(t) || t.invoiceSummary) return [];
+    if(hasDebtHistory(t)){
+      const paid=debtPaidInPeriod(t,ym+'-01',ym+'-31');
+      const pending=String(t.date||'').startsWith(ym)?num(t.value):0;
+      const value=round2(paid+pending);
+      return value>0?[{tx:t,value,paid,pending,card:false,dueDate:t.date}]:[];
+    }
     const value = num(t.value);
     if (value <= 0) return [];
     if (isCredit(t)) {
@@ -111,6 +121,7 @@ function legacyInvestedIn(ym, s) {
 
 /* ---------- saldo ---------- */
 export function balanceImpact(t,asOf=today()) {
+  if(hasDebtHistory(t))return debtCashImpact(t,asOf);
   if(!isPaid(t)||effDate(t)>asOf||isLoanPrincipalOut(t)||(isCredit(t)&&t.cardPaymentManaged))return 0;
   return round2(t.type==='income'?incomeAmount(t):-num(t.value));
 }
@@ -279,7 +290,7 @@ export function spendable(s = getState()) {
     /* ritmo: quanto do período passou vs. quanto do dinheiro livre já foi */
     const lastIncome = s.transactions.filter(t => isRealIncome(t) && isPaid(t) && t.date <= t0).sort((a, b) => b.date.localeCompare(a.date))[0];
     const start = lastIncome && diffDays(lastIncome.date, t0) < 45 ? lastIncome.date : `${ym}-01`;
-    const spentSince = round2(sum(s.transactions.filter(t => isSpend(t) && !t.fixedId && t.date >= start && t.date <= t0)));
+    const spentSince = round2(sum(s.transactions.filter(t => isSpend(t) && !t.fixedId && t.date >= start && t.date <= t0))+sum(s.transactions.filter(t=>hasDebtHistory(t)&&!t.fixedId),t=>debtPaidInPeriod(t,start,t0)));
     const period = Math.max(1, diffDays(start, until));
     const timeRatio = Math.min(1, Math.max(0, diffDays(start, t0) / period));
     const pool = spentSince + Math.max(0, free);
@@ -341,8 +352,8 @@ export function monthProjection(ym = ymOf(today()), s = getState()) {
     const day = ym === ymOf(t0) ? Number(t0.slice(8)) : dim;
     const rows = monthTx(ym, s);
     const income = sum(rows.filter(isRealIncome),incomeAmount);
-    const variable = sum(rows.filter(t => isSpend(t) && !t.fixedId && !t.installmentId && t.date <= t0));
-    const planned = sum(rows.filter(t => isSpend(t) && (t.fixedId || t.installmentId)));
+    const variable = sum(rows.filter(t => isSpend(t) && !t.fixedId && !t.installmentId && t.date <= t0))+sum(s.transactions.filter(t=>hasDebtHistory(t)&&!t.fixedId&&!t.installmentId),t=>debtPaidInPeriod(t,ym+'-01',ym+'-31'));
+    const planned = sum(rows.filter(t => isSpend(t) && (t.fixedId || t.installmentId)))+sum(s.transactions.filter(t=>hasDebtHistory(t)&&(t.fixedId||t.installmentId)),t=>debtPaidInPeriod(t,ym+'-01',ym+'-31'));
     const pace = day > 0 ? variable / day : 0;
     const projectedVariable = pace * dim;
     const projectedSpend = round2(projectedVariable + planned);
@@ -361,7 +372,8 @@ export function dailyForecast(days = 30, s = getState(), asOf = today()) {
   const from = addDays(t0, -60);
   const hist = s.transactions.filter(t => isSpend(t) && !t.fixedId && !t.installmentId && t.date >= from && t.date <= t0);
   const observedDays = Math.max(14, Math.min(60, diffDays(from, t0) + 1));
-  const variablePerDay = round2(sum(hist) / observedDays);
+  const historyPayments=sum(s.transactions.filter(t=>hasDebtHistory(t)&&!t.fixedId&&!t.installmentId),t=>debtPaidInPeriod(t,from,t0));
+  const variablePerDay = round2((sum(hist)+historyPayments) / observedDays);
 
   const rows = [];
   for (let i = 1; i <= horizon; i++) {
@@ -454,6 +466,7 @@ export function budgetConsumption(ym, s = getState()) {
     byCat.set(t.cat, (byCat.get(t.cat) || 0) + value);
     if (isCredit(t)) card += value; else other += value;
   }
+  for(const t of s.transactions.filter(t=>hasDebtHistory(t)&&isSpend(t))){const paid=debtPaidInPeriod(t,ym+'-01',ym+'-31');if(paid){byCat.set(t.cat,(byCat.get(t.cat)||0)+paid);other+=paid;}}
   const cats = [...byCat.entries()].map(([cat, value]) => ({ cat, value: round2(value) }));
   return { total: round2(card + other), card: round2(card), other: round2(other), cats, count: rows.length };
 }
@@ -570,7 +583,10 @@ export function checkinStreak(s = getState()) {
 export function weekSummary(s = getState()) {
   const t0 = today(), d = parseISO(t0), dow = (d.getDay() + 6) % 7;
   const start = addDays(t0, -dow), end = addDays(start, 6), prevStart = addDays(start, -7), prevEnd = addDays(start, -1);
-  const inRange = (a, b) => s.transactions.filter(t => isSpend(t) && !t.fixedId && t.date >= a && t.date <= b);
+  const inRange = (a, b) => s.transactions.filter(t => isSpend(t) && !t.fixedId).flatMap(t=>{
+    const value=(t.date>=a&&t.date<=b?num(t.value):0)+(hasDebtHistory(t)?debtPaidInPeriod(t,a,b):0);
+    return value>0?[{...t,value}]:[];
+  });
   const cur = inRange(start, end), prev = inRange(prevStart, prevEnd);
   const next7 = s.transactions.filter(t => t.type === 'expense' && !isPaid(t) && !isCredit(t) && t.date > t0 && t.date <= addDays(t0, 7));
   const byCat = new Map(); cur.forEach(t => byCat.set(t.cat, (byCat.get(t.cat) || 0) + t.value));
