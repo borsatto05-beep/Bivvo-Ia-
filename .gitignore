@@ -1,2 +1,9 @@
 # Local Netlify folder
 .netlify
+
+# Cópias locais e segredos não fazem parte do código versionado.
+/bivvo_work/
+node_modules/
+.env
+.env.*
+!.env.example

@@ -1,5 +1,6 @@
 /* Exclusão: confiança somente nas claims do token validado pelo Supabase. */
 const { userFromJwt, rest, adminKey } = require('../lib/supabase-admin.js');
+const { cancelAccountSubscriptions } = require('../lib/account-billing.js');
 const URL = 'https://gqfirbhzjuzspermyvfy.supabase.co';
 function recentPassword(claims, now = Date.now() / 1000) {
   return Array.isArray(claims.amr) && claims.amr.some(x => x.method === 'password' &&
@@ -24,6 +25,8 @@ exports.handler = async event => {
     const hasMfa = await rest('rpc/bivvo_user_has_verified_mfa', {method:'POST', body:{p_user_id:user.id}});
     if (typeof hasMfa !== 'boolean') throw new Error('MFA_UNAVAILABLE');
     if (hasMfa && claims.aal !== 'aal2') return out(403, {error:'Confirme o código do autenticador para excluir a conta.'});
+    // Não apagar o vínculo local enquanto o provedor ainda puder renovar a cobrança.
+    await cancelAccountSubscriptions(user.id);
     const key = adminKey();
     const h = {apikey:key, 'Cache-Control':'no-store'};
     if (key.startsWith('eyJ')) h.Authorization = 'Bearer ' + key;
@@ -33,6 +36,6 @@ exports.handler = async event => {
     return out(200, {ok:true});
   } catch (e) {
     console.error('account-delete', e.message);
-    return out(503, {error:'Não foi possível verificar a segurança da conta. Tente novamente em instantes.'});
+    return out(503, {error:'Não foi possível concluir a exclusão com segurança. Sua conta foi preservada; tente novamente em instantes.'});
   }
 };

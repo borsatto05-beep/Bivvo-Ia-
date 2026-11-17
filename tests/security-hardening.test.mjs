@@ -9,6 +9,7 @@ const saved=global.fetch;
 global.fetch=async(url,options={})=>{
  if(url.endsWith('/auth/v1/user')) return Response.json({id:'user-1'});
  if(url.includes('/rpc/bivvo_user_has_verified_mfa')) return unavailable?new Response('',{status:503}):Response.json(mfa);
+ if(url.includes('/rest/v1/billing_subscriptions?')) return Response.json([]);
  if(options.method==='DELETE'){deletes++;return new Response('',{status:200});}
  throw new Error('Unexpected request');
 };
