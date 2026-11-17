@@ -1,3 +1,4 @@
+import {hasDebtHistory,debtSummary} from '../debt-ledger.js';
 import {cardBank} from '../bank-identity.js';
 /* Bivvo — componentes visuais compartilhados entre telas. */
 import { h, s as svg, money, money0, monthShort, shortDate, today, diffDays } from '../util.js';
@@ -9,13 +10,15 @@ export function txRow(t, { showDate = false } = {}) {
   if(t.invoiceSummary)return invoiceSummaryRow(t);
   const pending = t.status !== 'Pago';
   const meta = [t.cat];
+  if(hasDebtHistory(t)){const d=debtSummary(t);meta.push(`Dívida ${money(d.total)} · abatido ${money(d.paid)}`);}
   const capital=F.capitalReceivedValue(t);
   if(capital>0)meta.push(`${money(capital)} no capital separado`);
   if (t.method === 'Crédito') meta.push(t.card || 'Cartão');
   else if (t.method && t.type === 'expense') meta.push(t.method);
   if (showDate) meta.push(shortDate(t.date));
   let badge = null;
-  if (t.installment) badge = h('span.badge', t.installment);
+  if(hasDebtHistory(t))badge=h('span.badge',pending?'Saldo a pagar':'Quitada');
+  else if (t.installment) badge = h('span.badge', t.installment);
   else if (pending && t.method !== 'Crédito') {
     const d = diffDays(today(), t.date);
     badge = h('span.badge.' + (d < 0 ? 'late' : 'wait'), d < 0 ? 'Atrasado' : t.type === 'income' ? 'A receber' : 'A pagar');

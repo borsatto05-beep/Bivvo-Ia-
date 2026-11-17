@@ -1,3 +1,4 @@
+import {normalizeDebts} from './debt-ledger.js';
 import {recurringMonthValue,cleanMonthValues} from './recurring-values.js';
 import {catalogNames} from './category-catalog.js';
 /* Bivvo — estado único do app.
@@ -217,6 +218,7 @@ export function normalizeLight(s) {
     if (x.loanPaymentId || x.transactionRole === 'loan_principal_return' || x.transactionRole === 'loan_interest_income') { delete x.locked; delete x.immutable; }
     return x;
   });
+  normalizeDebts(s);
   s.fixed = s.fixed.map(f => ({ ...f, monthValues:cleanMonthValues(f.monthValues), id: f.id || uid(), name: String(f.name || 'Conta').slice(0, 80), value: Math.max(0, round2(f.value)), due: clampDay(f.due),
     cat: String(f.cat || 'Outros'), rec: f.rec === 'Anual' ? 'Anual' : 'Mensal', type: f.type === 'income' ? 'income' : 'expense' }));
   s.goals = s.goals.map(g => ({ ...g, id: g.id || uid(), name: String(g.name || 'Meta').slice(0, 60), target: Math.max(0, round2(g.target)), saved: Math.max(0, round2(g.saved)),

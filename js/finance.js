@@ -22,7 +22,7 @@ export {isCapitalTransfer};
 /* Ajuste/saldo inicial (kind 'opening') só ancora o saldo: nunca é gasto nem renda. */
 export const isSpend = t => t.type === 'expense' && !isSave(t) && !isLoanPrincipalOut(t) && !isCardPayment(t) && !isOpening(t) && !isCapitalTransfer(t);
 
-export const isRealIncome = t => t.type === 'income' && !isOpening(t) && !isWithdraw(t) && !isCapitalTransfer(t) && incomeAmount(t)>0;
+export const isRealIncome = t => t.type === 'income' && t.transactionRole !== 'debt_borrowing' && !isOpening(t) && !isWithdraw(t) && !isCapitalTransfer(t) && incomeAmount(t)>0;
 export const isCredit = t => t.type === 'expense' && t.method === 'Crédito';
 export const isPaid = t => t.status === 'Pago';
 const effDate = t => t.paidAt || t.date;
