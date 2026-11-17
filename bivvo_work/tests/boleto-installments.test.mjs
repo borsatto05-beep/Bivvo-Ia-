@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {createBoletoInstallments,installmentDates} from '../js/boleto-core.js';
+assert.deepEqual(installmentDates('2026-01-31',4),['2026-01-31','2026-02-28','2026-03-31','2026-04-30']);
+assert.deepEqual(installmentDates('2028-02-29',2),['2028-02-29','2028-03-29']);
+const s={transactions:[]};
+const rows=createBoletoInstallments(s,{description:'Geladeira',total:100,count:3,firstDue:'2026-11-15'});
+assert.equal(rows.length,3);assert.equal(rows.reduce((sum,x)=>sum+Math.round(x.value*100),0),10000);
+assert.equal(rows.every(x=>x.status==='Pendente'&&x.method==='Boleto'&&x.type==='expense'),true);
+assert.equal(new Set(rows.map(x=>x.boletoGroupId)).size,1);
+assert.equal(rows[0].desc,'Geladeira (1/3)');assert.equal(rows[2].date,'2027-01-15');
+assert.throws(()=>createBoletoInstallments(s,{description:'X',total:1,count:120,firstDue:'2026-11-15'}));
+assert.equal(s.transactions.length,3);

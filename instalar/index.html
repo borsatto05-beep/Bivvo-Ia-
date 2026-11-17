@@ -1,0 +1,173 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#174d40">
+  <title>Instalar Bivvo | Windows, Android e iPhone</title>
+  <meta name="description" content="Instale o Bivvo no Windows, Android ou iPhone.">
+  <link rel="icon" href="/bivvo-leve-icon-192.png">
+  <link rel="stylesheet" href="/css/install.css">
+  <link rel="stylesheet" href="/nova-public.css?v=11.85.0">
+  <link rel="stylesheet" href="/leve-identity.css?v=11.88.1">
+  <script src="/js/theme.js?v=11.85.0"></script>
+  <style>
+    .platforms {display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+    .platforms button {padding:12px 18px;border:1px solid #a7bdb5;
+      border-radius:12px;background:transparent;color:inherit;
+      font:inherit;font-weight:700;cursor:pointer}
+    .platforms button[aria-pressed="true"] {background:#174d40;color:white}
+    .platform-panel[hidden] {display:none}
+    .install-extra {margin-top:18px}
+    .install-extra li {margin:12px 0;line-height:1.6}
+    .install-note {font-size:.9rem;opacity:.8;line-height:1.6}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/img/bivvo-leve-app-icon.png" alt="">
+        <span>Bivvo</span>
+      </div>
+      <a class="web-link" href="/">Usar no navegador</a>
+    </header>
+
+    <section class="hero">
+      <div class="copy">
+        <div class="eyebrow">✓ Instalação do Bivvo</div>
+        <h1>Seu dinheiro, <span>mais claro.</span></h1>
+        <p class="lead">
+          Tenha o Bivvo no computador ou celular e acompanhe
+          gastos, cartões, orçamento, metas e planejamento.
+        </p>
+
+        <div class="platforms" role="group" aria-label="Escolha seu dispositivo">
+          <button type="button" data-platform="windows">Windows</button>
+          <button type="button" data-platform="android">Android</button>
+          <button type="button" data-platform="iphone">iPhone</button>
+        </div>
+
+        <div class="platform-panel" data-panel="windows" hidden>
+          <h2>Bivvo para Windows</h2>
+          <p>Instale o Bivvo 1.0.4 no seu computador.</p>
+          <div class="actions">
+            <a class="btn btn-primary"
+               href="/downloads/Bivvo-Setup-1.0.4.exe"
+               download="Bivvo-Setup-1.0.4.exe">
+              ⬇ Baixar Bivvo para Windows
+            </a>
+          </div>
+          <p class="install-note">
+            Compatível com Windows. Após baixar, abra o instalador
+            e siga as instruções. O Windows poderá solicitar uma
+            confirmação de segurança.
+          </p>
+        </div>
+
+        <div class="platform-panel" data-panel="android" hidden>
+          <h2>Bivvo para Android</h2>
+          <p>Instale o aplicativo Android diretamente pelo site.</p>
+          <div class="actions">
+            <a class="btn btn-primary"
+               href="/downloads/Bivvo-Controle-Financeiro.apk"
+               download="Bivvo-Controle-Financeiro.apk">
+              ⬇ Baixar Bivvo para Android
+            </a>
+          </div>
+          <p class="install-note">
+            APK oficial do Bivvo. O Android pode solicitar autorização
+            para instalar aplicativos desta fonte.
+          </p>
+        </div>
+
+        <div class="platform-panel" data-panel="iphone" hidden>
+          <h2>Bivvo para iPhone</h2>
+          <p>Adicione o Bivvo à Tela de Início usando o Safari.</p>
+          <ol class="install-extra">
+            <li>Abra este site no Safari.</li>
+            <li>Toque no botão Compartilhar.</li>
+            <li>Escolha "Adicionar à Tela de Início".</li>
+            <li>Confirme em "Adicionar".</li>
+          </ol>
+          <div class="actions">
+            <a class="btn btn-primary" href="/">
+              Abrir Bivvo no navegador
+            </a>
+          </div>
+        </div>
+
+        <div class="actions install-extra">
+          <a class="btn btn-secondary" href="/">
+            Continuar no navegador
+          </a>
+        </div>
+      </div>
+
+      <div class="phone-wrap" aria-label="Prévia do aplicativo Bivvo">
+        <div class="glow"></div>
+        <div class="floating f1">
+          <strong>R$ 264</strong>estimativa por dia
+        </div>
+        <div class="phone">
+          <img src="/screenshots/app-pessoal.png"
+               alt="Tela inicial do Bivvo">
+        </div>
+        <div class="floating f2">
+          <strong>Controle completo</strong>gastos, cartões e metas
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <h2>Instalação simples</h2>
+        <ol class="steps">
+          <li>Escolha Windows, Android ou iPhone.</li>
+          <li>Siga as instruções do seu dispositivo.</li>
+          <li>Abra o Bivvo e entre na sua conta.</li>
+        </ol>
+      </article>
+
+      <article class="card">
+        <h2>O que você leva no Bivvo</h2>
+        <div class="features">
+          <div class="feature">💳 Cartões, faturas e limites</div>
+          <div class="feature">📊 Organização financeira</div>
+          <div class="feature">🎯 Orçamento e metas</div>
+          <div class="feature">📅 Contas e planejamento</div>
+        </div>
+      </article>
+    </section>
+
+    <div class="footer">Bivvo · Seu dinheiro, mais claro.</div>
+  </main>
+
+  <script>
+    (() => {
+      const buttons = [...document.querySelectorAll('[data-platform]')];
+      const panels = [...document.querySelectorAll('[data-panel]')];
+
+      function show(platform) {
+        buttons.forEach(button => {
+          button.setAttribute('aria-pressed',
+            String(button.dataset.platform === platform));
+        });
+        panels.forEach(panel => {
+          panel.hidden = panel.dataset.panel !== platform;
+        });
+      }
+
+      buttons.forEach(button => {
+        button.addEventListener('click', () => show(button.dataset.platform));
+      });
+
+      const ua = navigator.userAgent;
+      const platform = /iPhone|iPad|iPod/i.test(ua) ? 'iphone'
+        : /Android/i.test(ua) ? 'android' : 'windows';
+      show(platform);
+    })();
+  </script>
+</body>
+</html>

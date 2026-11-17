@@ -1,0 +1,9 @@
+/* Mobile usability enhancements: no changes to financial calculations or routing. */
+@media (max-width:760px) {
+  button, [role="button"], input, select, textarea { touch-action:manipulation; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size:max(16px,1rem); }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [role="button"]:focus-visible { outline:3px solid #6b9f89; outline-offset:2px; }
+  .landing-actions .btn, .conversion-hero .btn, .conversion-final .btn { min-height:44px; }
+  body { overflow-wrap:break-word; }
+}
+@media (prefers-reduced-motion:reduce) { html:focus-within { scroll-behavior:auto; } }

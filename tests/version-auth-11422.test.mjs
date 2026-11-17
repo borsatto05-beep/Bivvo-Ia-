@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const root=path.resolve(new URL('..', import.meta.url).pathname);
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+let pass=0, fail=0;
+function t(name,ok){ if(ok){console.log('✓',name);pass++;} else {console.error('✗',name);fail++;} }
+const util=read('js/util.js');
+const index=read('index.html');
+const sw=read('sw.js');
+const cloud=read('js/cloud.js');
+const main=read('js/main.js');
+t('versão pública acompanha package.json', util.includes("VERSION = '" + JSON.parse(read('package.json')).version + "'"));
+t('index faz cache-bust do app.css', /app\.css\?v=11\.88\.0/.test(index));
+t('index faz cache-bust do main.js', /js\/main\.js\?v=11\.88\.0/.test(index));
+t('service worker usa cache 11.88.0', /bivvo-v11-88-0/.test(sw));
+const builtSw=read('dist/sw.js');
+t('shell gerado contém app.css e main.js com hashes',builtSw.includes('/app.css')&&builtSw.includes('/js/main.js')&&builtSw.includes('sha256')&&!builtSw.includes('BUILD_PRECACHE'));
+t('Supabase usa clientPromise compartilhada', /let client = null, clientPromise = null/.test(cloud)&&/if \(clientPromise\) return clientPromise/.test(cloud));
+t('SW é registrado sem cache intermediário', /updateViaCache:\s*'none'/.test(main));
+t('registro força conferência de atualização', /reg\.update\(\)/.test(main));
+t('assistant mantém cache-bust de sua revisão', /views\/assistant\.js\?v=11\.88\.0-gemini-fix2/.test(main));
+console.log(`\n${pass}/${pass+fail} testes passaram`);
+if(fail) process.exit(1);

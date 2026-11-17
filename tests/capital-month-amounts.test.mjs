@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {loanMonthAmounts} from '../js/loan-month.js';
+import {installmentSchedule} from '../js/loan-installments.js';
+const loan={id:'loan',principalOriginal:1000,principal:1000,interestDue:200,status:'open',due:'2026-11-10',installmentPlan:{principal:1000,total:1200,count:4,firstDue:'2026-11-10'}};
+const before=JSON.stringify(loan);
+assert.deepEqual(loanMonthAmounts(loan,'2026-11',[],'2026-11-20'),{principal:250,interest:50,total:300,overdue:300});
+assert.deepEqual(loanMonthAmounts(loan,'2026-12',[],'2026-11-20'),{principal:250,interest:50,total:300,overdue:0});
+assert.deepEqual(loanMonthAmounts(loan,'2027-03',[],'2026-11-20'),{principal:0,interest:0,total:0,overdue:0});
+const paid=[{id:'payment',loanId:'loan',installmentNumber:1,amount:300,principal:250,interest:50,date:'2026-11-10'}];
+assert.deepEqual(loanMonthAmounts({...loan,principal:750,interestDue:150},'2026-11',paid,'2026-11-20'),{principal:0,interest:0,total:0,overdue:0});
+assert.equal(loanMonthAmounts({...loan,principal:750,interestDue:150},'2026-12',paid,'2026-11-20').total,300);
+const partial=[{loanId:'loan',installmentNumber:1,amount:40,principal:0,interest:40}];
+assert.deepEqual(loanMonthAmounts(loan,'2026-11',partial,'2026-11-20'),{principal:250,interest:10,total:260,overdue:260});
+const legacyPartial=[{loanId:'loan',installmentNumber:1,amount:150}];assert.equal(loanMonthAmounts(loan,'2026-11',legacyPartial,'2026-11-20').total,150);
+const uneven={...loan,principalOriginal:100,principal:100,interestDue:1,installmentPlan:{principal:100,total:101,count:3,firstDue:'2026-11-30'}};
+const schedule=installmentSchedule(uneven,[]);for(const row of schedule){const amounts=loanMonthAmounts(uneven,row.due.slice(0,7),[],'2026-11-01');assert.equal(amounts.total,row.amount);assert.equal(amounts.principal,row.principal);assert.equal(amounts.interest,row.interest);}
+const single={id:'single',principal:500,interestDue:50,due:'2026-11-10',status:'open'};assert.equal(loanMonthAmounts(single,'2026-11',[],'2026-11-20').total,550);assert.equal(loanMonthAmounts(single,'2026-12',[],'2026-11-20').total,0);
+assert.equal(JSON.stringify(loan),before,'O resumo não modifica o contrato');
+console.log('Capital mensal: parcelas, juros, principal, pagamentos, atraso, centavos e isolamento do contrato OK');
+const {loanScheduledInMonth}=await import('../js/loan-month.js');
+assert(loanScheduledInMonth(loan,'2026-12',[]),'Dezembro considera a parcela de dezembro, mesmo com novembro em aberto');
+assert(loanScheduledInMonth(loan,'2026-11',paid),'Parcelas pagas continuam disponíveis no filtro Quitados do mês');
+assert(!loanScheduledInMonth(loan,'2027-03',[]));

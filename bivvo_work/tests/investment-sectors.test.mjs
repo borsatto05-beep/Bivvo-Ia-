@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { investmentSector, investmentSectorInfo } from '../js/investment-sectors.js';
+assert.equal(investmentSector({name:'USIM5',type:'Ações'}),'Siderurgia');
+assert.equal(investmentSector({name:'HYPE3',type:'Ações'}),'Saúde');
+assert.equal(investmentSector({name:'B3SA3',type:'Ações'}),'Serviços financeiros');
+assert.equal(investmentSector({name:'PETR4.SA',type:'Ações'}),'Petróleo e gás');
+assert.equal(investmentSector({name:'Minha posição VALE3',type:'Ações'}),'Mineração');
+assert.equal(investmentSector({name:'MXRF11',type:'Fundos'}),'Fundos imobiliários · recebíveis');
+assert.equal(investmentSector({name:'IVVB11',type:'Fundos'}),'ETFs · ações internacionais');
+assert.equal(investmentSector({name:'CDB Banco',type:'CDB'}),'Renda fixa');
+assert.equal(investmentSector({name:'USIM5',sector:'Setor personalizado',quoteSector:'Healthcare'}),'Setor personalizado');
+assert.equal(investmentSector({name:'USIM5',sector:'Não informado'}),'Siderurgia');
+assert.equal(investmentSector({name:'ZZZZ3',quoteSector:'Healthcare'}),'Saúde');
+assert.equal(investmentSector({name:'ZZZZ3'}),'Setor não identificado');
+assert.match(investmentSectorInfo({name:'USIM5'}).source,/ticker USIM5/);
+console.log('OK: identificação de tickers antigos, classes, metadados, prioridade manual, rótulos vazios e desconhecidos.');

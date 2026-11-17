@@ -1,0 +1,2 @@
+Bank SVG source: @edusites/bancos-brasil 1.3.0 (MIT). Static SVG assets only; no package code executed.
+https://www.npmjs.com/package/@edusites/bancos-brasil
