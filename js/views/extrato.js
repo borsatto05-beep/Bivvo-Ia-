@@ -1,3 +1,4 @@
+import {captureBar} from '../quickcapture.js';
 /* Bivvo — Extrato: lista por dia, busca, filtros e calendário do mês. */
 import { h, money, money0, today, ymOf, addMonthsYM, monthLabel, dayLabel, groupBy, daysInMonth, pad, parseISO } from '../util.js';
 import * as store from '../store.js';
@@ -22,6 +23,8 @@ export function monthSwitcher(onChange) {
 export function renderExtrato(root) {
   if (/^\d{4}-(0[1-9]|1[0-2])$/.test(String(ctx.params.ym||''))) ctx.month=ctx.params.ym;
   const company=store.activeFinanceProfile()==='company';
+  if (!company) root.append(h('header.daily-heading', h('h1','Movimentos')),
+    h('section.daily-capture', h('h2','Registrar movimento'), captureBar()));
   const actual=store.getState();const s={...actual,transactions:actual.transactions.filter(t=>store.recordVisible(t,actual))};
   if (ctx.params.v === 'cal') { ui.view = 'cal'; ctx.params.v = null; }
   if (ctx.params.cat) { ui.cat = ctx.params.cat; ctx.params.cat = null; }
@@ -49,11 +52,13 @@ export function renderExtrato(root) {
   const expenseStat = h('button.bivvo-total-trigger', { type: 'button', onclick: showExpense,
       'aria-label': `Ver detalhamento de gastos totais em ${monthLabel(ym)}: ${money(expenses.total)}` },
     stat(company?'Despesas totais':'Gastos totais', money0(expenses.total), `${money0(expenses.paid)} pagos · ${money0(expenses.pending)} pendentes`));
-  root.append(
-    h('div.page-head', monthSwitcher(rerender), viewSeg),
+  root.append(h('div.page-head', monthSwitcher(rerender), viewSeg));
+  const summary = h('div',
     h('div.stats.card.flat', incomeStat, expenseStat,
       stat('Resultado previsto', money0(sm.income - expenses.total), null, sm.income - expenses.total < 0 ? 'neg' : '')),
     h('p.muted.sm', { style: 'margin:0 8px 12px' }, `Inclui ${money0(expenses.direct)} em despesas e contas fixas + ${money0(expenses.credit)} em faturas e parcelas do cartão com vencimento no mês. Pagamentos de fatura não são somados duas vezes.`));
+
+  root.append(company ? summary : h('details.daily-summary', h('summary','Resumo do mês'), summary));
 
   function showBreakdown(kind) {
     const isExpense = kind === 'expense';
@@ -132,6 +137,8 @@ function calendar(ym, rows) {
     if (t.type === 'expense' && t.status !== 'Pago' && t.method !== 'Crédito') billsBy.set(t.date, (billsBy.get(t.date) || 0) + 1);
     if (F.isRealIncome(t)) incBy.set(t.date, (incBy.get(t.date) || 0) + F.incomeAmount(t));
   }
+  if (!company) root.append(h('header.daily-heading', h('h1','Movimentos')),
+    h('section.daily-capture', h('h2','Registrar movimento'), captureBar()));
   const actual=store.getState();const s={...actual,transactions:actual.transactions.filter(t=>store.recordVisible(t,actual))};
   for (const c of s.cards) for (const inv of F.cardStatus(c, s).invoices) if (inv.dueDate.startsWith(ym) && inv.unpaid > 0) billsBy.set(inv.dueDate, (billsBy.get(inv.dueDate) || 0) + 1);
   const max = Math.max(1, ...spendBy.values());

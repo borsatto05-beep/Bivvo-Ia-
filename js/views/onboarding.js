@@ -20,7 +20,7 @@ const onceAdmin = (key, event, route = 'activation') => {
   adminTrack(event, route).catch(()=>{});
 };
 
-export function startOnboarding({ onDemo, skipLearningGoal=false } = {}) {
+export function startOnboarding({ onDemo, skipLearningGoal=true } = {}) {
   if(!skipLearningGoal&&!learningGoal(store.getState(),'personal')){
     import('./learning.js').then(m=>m.openLearningGoal({space:'personal',onChosen:()=>startOnboarding({onDemo,skipLearningGoal:true})}));
     return;
@@ -54,7 +54,7 @@ export function startOnboarding({ onDemo, skipLearningGoal=false } = {}) {
   const next = (name) => { if (name) trackStep(name); step++; haptic(6); paint(); };
   const paint = () => {
     [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= step));
-    body.replaceChildren(...[sIncome, sBalance, sBills, sResult][step]());
+    body.replaceChildren(...[sBalance, sIncome, sBills, sResult][step]());
     body.querySelector('input')?.focus({ preventScroll: true });
   };
 
@@ -68,12 +68,12 @@ export function startOnboarding({ onDemo, skipLearningGoal=false } = {}) {
     const inc = moneyInput(data.income || null, { big: true, label: 'Renda mensal' });
     const day = h('input.input', { type: 'number', inputmode: 'numeric', min: 1, max: 31, placeholder: 'Ex.: 5', value: data.day || '' });
     const msg = h('p.form-msg');
-    return [...title('1/3', 'Quanto entra e quando?', 'Comece só pelo essencial. Isso define até quando o Bivvo precisa fazer seu dinheiro durar.'),
+    return [...title('2/3', 'Quanto entra e quando?', 'Comece só pelo essencial. Isso define até quando o Bivvo precisa fazer seu dinheiro durar.'),
       h('div.amount-wrap', h('span.cur', 'R$'), inc),
       h('label.field', h('span', 'Dia em que costuma receber'), day),
       h('p.onb-promise', '🔒 Valores financeiros ficam no seu Bivvo e não entram nas métricas do Growth Center.'), msg,
       h('div.btn-row',
-        h('button.btn.ghost', { type:'button', onclick:()=>{ sheet.close(); (onDemo || enterDemo)(); } }, 'Ver demonstração'),
+        h('button.btn.ghost', { type:'button', onclick:()=>{ step--; paint(); } }, 'Voltar'),
         h('button.btn.primary', { type: 'button', onclick: () => {
           const income = inc.getValue(), payday = Math.floor(num(day.value));
           if (!(income > 0)) { msg.textContent = 'Informe quanto costuma entrar por mês.'; inc.focus(); return; }
@@ -86,16 +86,19 @@ export function startOnboarding({ onDemo, skipLearningGoal=false } = {}) {
 
   function sBalance() {
     const bal = moneyInput(data.balance, { big: true, label: 'Saldo de hoje' });
+    if (data.balance === 0) bal.value = '0,00';
+    let balanceEntered = data.balance !== null;
+    bal.addEventListener('input', () => { balanceEntered = /[0-9]/.test(bal.value); });
     const msg = h('p.form-msg');
-    return [...title('2/3', 'Quanto você tem hoje?', 'Use o saldo que realmente está disponível na conta e na carteira. Ele vira o ponto de partida do cálculo.'),
+    return [...title('1/3', 'Quanto você tem hoje?', 'Use o saldo que realmente está disponível na conta e na carteira. Ele vira o ponto de partida do cálculo.'),
       F.capitalBalance()>0?h('p.notice',`Você tem ${money(F.capitalBalance())} no saldo de capital recebido. Informe abaixo o saldo geral, sem incluir esse capital.`):null,
       h('div.amount-wrap', h('span.cur', 'R$'), bal),
       h('p.onb-promise', 'Não precisa bater com o histórico antigo. Você poderá corrigir esse saldo a qualquer momento.'), msg,
       h('div.btn-row',
-        h('button.btn.ghost', { type:'button', onclick:()=>{ step--; paint(); } }, 'Voltar'),
+        h('button.btn.ghost', { type:'button', onclick:()=>{ sheet.close(); (onDemo || enterDemo)(); } }, 'Ver demonstração'),
         h('button.btn.primary', { type: 'button', onclick: () => {
           const value = bal.getValue();
-          if (!(value >= 0)) { msg.textContent = 'Informe seu saldo de hoje.'; bal.focus(); return; }
+          if (!balanceEntered || !(value >= 0)) { msg.textContent = 'Informe seu saldo de hoje.'; bal.focus(); return; }
           data.balance = value;
           adminTrack('balance_added','activation').catch(()=>{});
           next('balance');
@@ -152,11 +155,7 @@ export function startOnboarding({ onDemo, skipLearningGoal=false } = {}) {
       h('h2', positive ? 'Seu dinheiro ganhou uma primeira referência.' : 'Você já tem um ponto de partida.'),
       h('p.muted', positive ? 'O Bivvo já descontou do cálculo o que você informou como compromisso antes do próximo dinheiro.' : 'Esse resultado não é uma bronca: é o ponto de partida para organizar o próximo passo.'),
       result,
-      h('div.onb-next',
-        h('button.btn.primary',{type:'button',onclick:()=>{sheet.close();go('aprender');}},'Abrir minha primeira missão'),
-        h('button.btn.primary', { type:'button', onclick:()=>{ adminTrack('activation_cta_accounts','activation').catch(()=>{}); sheet.close(); go('planos',{tab:'fixas'}); } }, 'Adicionar minhas contas'),
-        h('button.btn', {type:'button',onclick:()=>{adminTrack('activation_cta_share','activation').catch(()=>{});sheet.close();setTimeout(()=>import('./stories.js').then(m=>m.openStoryComposer({template:positive?'spendable':'health',source:'activation'})),120);}},'Criar meu card de progresso'),
-        h('button.btn.ghost', { type:'button', onclick:()=>{ adminTrack('activation_cta_dashboard','activation').catch(()=>{}); sheet.close(); go('inicio'); } }, 'Ver meu painel'))
+      h('button.btn.primary', {type:'button', onclick:()=>{sheet.close();go('inicio');}}, 'Ver meu dia')
     ];
   }
 

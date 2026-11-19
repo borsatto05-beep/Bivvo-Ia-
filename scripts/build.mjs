@@ -16,13 +16,19 @@ function visit(dir,rel='') {
   const sub=path.posix.join(rel,e.name);
   if(e.isSymbolicLink()) throw new Error('Symlink not allowed: '+sub);
   if(e.isDirectory()) {if(!excluded.has(e.name)&&!e.name.startsWith('.'))visit(path.join(dir,e.name),sub);}
-  else if((allowed.test(e.name)&&e.name!=='sw.js') || /^js\/vendor\/LICENSE-.*\.txt$/.test(sub) || (!rel&&['_headers','_redirects','robots.txt','llms.txt'].includes(e.name)) || (!rel&&/^[a-f0-9]{32}\.txt$/.test(e.name))) paths.push(sub);
+  else if(sub==='downloads/Bivvo-Setup-1.0.4.exe' || (allowed.test(e.name)&&e.name!=='sw.js') || /^js\/vendor\/LICENSE-.*\.txt$/.test(sub) || (!rel&&['_headers','_redirects','robots.txt','llms.txt'].includes(e.name)) || (!rel&&/^[a-f0-9]{32}\.txt$/.test(e.name))) paths.push(sub);
  }
 }
 visit(root);rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});
 for(const p of paths) {mkdirSync(path.dirname(path.join(out,p)),{recursive:true});copyFileSync(path.join(root,p),path.join(out,p));}
+if (paths.includes('downloads/Bivvo-Setup-1.0.4.exe')) {
+  const installPage = path.join(out, 'instalar/index.html');
+  const markup = readFileSync(installPage, 'utf8').replace('<!-- windows-installer -->',
+    '<a class="btn btn-primary" href="/downloads/Bivvo-Setup-1.0.4.exe" download>Baixar instalador para Windows</a>');
+  writeFileSync(installPage, markup);
+}
 // Content-derived cache identity: even an accidental same-version deploy gets its own complete shell.
-const coreRoot=new Set(['bivvo-leve-icon-192.png','bivvo-leve-icon-512.png','bivvo-leve-apple-touch-icon.png','bivvo-leve-favicon-16.png','bivvo-leve-favicon-32.png','bivvo-leve-favicon.ico','leve-identity.css','bivvo-logo.svg','index.html','app.css','nova.css','nova-public.css','budget-guided.css','company-education.css','life-education.css','landing-v4.css','orbit.css','privacy.css','reliability.css','loan-installments.css','landing-v4.js','orbit-landing.js','seo-premium-1140.css','seo-premium-1140.js','manifest.webmanifest','bivvo-leve-apple-touch-icon.png','bivvo-leve-favicon-16.png','bivvo-leve-favicon-32.png','bivvo-leve-favicon.ico','bivvo-leve-icon-192.png','bivvo-leve-icon-512.png']);
+const coreRoot=new Set(['dia.css','bivvo-leve-icon-192.png','bivvo-leve-icon-512.png','bivvo-leve-apple-touch-icon.png','bivvo-leve-favicon-16.png','bivvo-leve-favicon-32.png','bivvo-leve-favicon.ico','leve-identity.css','bivvo-logo.svg','index.html','app.css','nova.css','nova-public.css','budget-guided.css','company-education.css','life-education.css','landing-v4.css','orbit.css','privacy.css','reliability.css','loan-installments.css','landing-v4.js','orbit-landing.js','seo-premium-1140.css','seo-premium-1140.js','manifest.webmanifest','bivvo-leve-apple-touch-icon.png','bivvo-leve-favicon-16.png','bivvo-leve-favicon-32.png','bivvo-leve-favicon.ico','bivvo-leve-icon-192.png','bivvo-leve-icon-512.png']);
 // Offline shell must contain the app itself, not every SEO/marketing page. Pre-caching the
 // entire public site made one optional asset/network race abort the service-worker install.
 const shell=paths.filter(p=>p.startsWith('js/') || p.startsWith('fonts/') || p.startsWith('assets/banks/') || coreRoot.has(p)).sort();

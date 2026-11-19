@@ -1,7 +1,7 @@
 /* Bivvo — utilitários puros e construtor de DOM seguro.
    Regra da casa: texto vindo do usuário entra SEMPRE como textContent. */
 
-export const VERSION = '11.88.2';
+export const VERSION = '12.0.0';
 export const RELEASE_DATE = '30/10/2026';
 
 /* ---------- números e moeda ---------- */

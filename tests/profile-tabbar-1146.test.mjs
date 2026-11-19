@@ -6,7 +6,8 @@ const family=readFileSync('js/views/family.js','utf8');
 const css=readFileSync('app.css','utf8');
 
 assert.equal((html.match(/data-tab-slot=/g)||[]).length,5,'mobile tabbar must keep exactly five dynamic slots');
-for(const label of ['Início','Movimentos','Calendário','Cartões','Planos']) assert(main.includes(`label: '${label}'`),`missing personal tab ${label}`);
+const personalNav = main.slice(main.indexOf('personal: () => ['), main.indexOf('couple: () => ['));
+for(const label of ['Hoje','Movimentos','Agenda','Você']) assert(personalNav.includes(`label: '${label}'`),`missing personal tab ${label}`);
 for(const label of ['Casal','Gastos','Divisão','Agenda','Você']) assert(main.includes(`label: '${label}'`),`missing couple tab ${label}`);
 for(const label of ['Empresa','Caixa','Agenda','Cartões','Gestão']) assert(main.includes(`label: '${label}'`),`missing company tab ${label}`);
 for(const tab of ['gastos','divisao','agenda']) assert(main.includes(`tab: '${tab}'`),`couple route missing tab ${tab}`);
@@ -18,4 +19,4 @@ assert(family.includes("tab === 'agenda'"));
 assert(family.includes('export function openCoupleQuickAdd'));
 assert(css.includes('.tabbar[data-profile-nav="couple"]'));
 assert(css.includes('.tabbar[data-profile-nav="company"]'));
-console.log('Profile-specific five-tab navigation is mapped for Personal, Couple and Company without mixing Couple quick-add into personal finance.');
+console.log('Profile-specific navigation is mapped for Personal, Couple and Company without mixing Couple quick-add into personal finance.');

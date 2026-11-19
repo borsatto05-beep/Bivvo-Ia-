@@ -61,7 +61,7 @@ export function openSimulator(preset = {}) {
   const saveForLater = r => { const d=desc.value.trim()||'Compra'; store.commit(s2=>{ s2.profile.purchaseConsiderations = considerationList(s2).filter(x=>x.status==='waiting'); s2.profile.purchaseConsiderations.unshift({id:uid(),desc:d,value:r.opt.value,method:r.opt.method,cardName:r.opt.cardName,parts:r.opt.parts,down:r.opt.down,createdAt:Date.now(),waitUntil:Date.now()+86400000,status:'waiting'}); },{reason:'purchase-consideration'}); toast('Compra guardada por 24 horas para você pensar.'); paintThinking(); };
   paintThinking();
 
-  const run = debounce(() => {
+  const run = () => {
     const v = value.getValue();
     st.down = st.method === 'card' ? down.getValue() : 0;
     if (!(v > 0)) { last = null; confirmBtn.disabled = true; result.replaceChildren(h('p.muted.sm', 'Digite o valor para ver o impacto no seu mês. Nada é registrado.')); return; }
@@ -69,7 +69,7 @@ export function openSimulator(preset = {}) {
     confirmBtn.disabled = false;
     if (!tracked) { track('simulation_used', { channel: st.method, parts: st.parts }); tracked = true; }
     paint(last, suggestAlternative(last));
-  }, 220);
+  };
 
   function paint(r, alt) {
     const t = TONE[r.tone], verdict = purchaseVerdict(r), impact = futurePurchaseImpact(r), best = bestPurchaseWindow(r);
@@ -79,7 +79,7 @@ export function openSimulator(preset = {}) {
     if (r.opt.method === 'card') rows.push(row(r.opt.parts > 1 ? 'Parcela' : 'Na fatura', `${r.opt.parts > 1 ? r.opt.parts + 'x de ' : ''}${money(r.partValue)}`));
     if (r.opt.down > 0) rows.push(row('Entrada hoje', money(r.opt.down)));
     rows.push(row('Livre até o próximo dinheiro', `${money0(r.before.free)} → ${money0(r.after.free)}`));
-    if (r.after.free > 0) rows.push(row('Por dia, depois da compra', `${money0(r.after.perDay)} (antes ${money0(r.before.perDay)})`));
+    if (r.after.free >= 0) rows.push(row('Por dia, depois da compra', `${money(r.after.perDay)} (antes ${money(r.before.perDay)})`));
     if (r.worst) rows.push(row(`Fatura de ${monthName(r.worst.ym)}`, `${money0(r.worst.before)} → ${money0(r.worst.after)}`));
     if (r.limitAfter != null) rows.push(row('Limite do cartão usado', `${Math.round(r.limitBefore * 100)}% → ${Math.round(r.limitAfter * 100)}%`));
     if (impact.months > 1) { rows.push(row('Acréscimo mensal', money(impact.monthlyAdded))); rows.push(row('Futuro comprometido pela compra', money(impact.futureTotal))); }
@@ -94,9 +94,9 @@ export function openSimulator(preset = {}) {
     const bestBox = best ? h('div.sim-alt',h('p',h('b',`Melhor janela observada: ${monthName(best.ym)}. `),`Os compromissos já cadastrados ficam cerca de ${money0(best.released)} menores. Isso é uma estimativa com os dados atuais, não garantia.`)) : null;
     const brakeBox = impulseOn && shouldImpulseBrake(r) ? h('div.impulse-brake',h('b','🟠 Pense antes de comprar'),h('p',r.dropShare>0?`Esta compra compromete aproximadamente ${Math.round(r.dropShare*100)}% do seu dinheiro livre no período analisado.`:r.message),h('div.btn-row',h('button.btn',{type:'button',onclick:()=>saveForLater(r)},'Esperar 24 horas'),h('span.muted.sm','Você continua livre para registrar a compra.'))) : null;
     result.replaceChildren(
-      h('div.purchase-verdict',h('strong',`${verdict.icon} ${verdict.label}`),h('small','Recomendação calculada com os dados cadastrados.')),
+      h('div.kvs', rows), h('details.daily-summary',h('summary','Mais sobre esta simulação'), h('div.purchase-verdict',h('strong',`${verdict.icon} ${verdict.label}`),h('small','Recomendação calculada com os dados cadastrados.')),
       h('div.sim-verdict.' + r.tone, h('span.sim-badge', h('i', { 'aria-hidden': 'true' }, t.icon), t.label), h('p', r.message)),
-      h('div.kvs', rows), months, bestBox, brakeBox, altBox, proBox,
+      months, bestBox, brakeBox, altBox, proBox),
       h('p.hint', 'Simulação feita com os seus lançamentos, contas, faturas e meta de guardar. Nada foi registrado.'));
   }
   value.addEventListener('input', run); down.addEventListener('input', run);
@@ -108,7 +108,8 @@ export function openSimulator(preset = {}) {
   run();
 
   function register() {
-    if (!last) return;
+    if (!last || confirmBtn.disabled) return;
+    confirmBtn.disabled = true;
     const r = last, d = desc.value.trim() || 'Compra';
     store.commit(s2 => {
       const cat = store.autoCategory(d, 'expense', s2) || 'Compras';

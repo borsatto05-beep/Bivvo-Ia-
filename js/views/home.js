@@ -27,13 +27,36 @@ function greeting(name) {
 }
 
 export function renderHome(root) {
-  if(store.activeFinanceProfile()==='company'){root.append(learningLaunchCard('company'));renderCompanyHome(root);return;}
+  if(store.activeFinanceProfile()==='company'){renderCompanyHome(root);root.append(learningLaunchCard('company'));return;}
   // 11.65 — restaura o Início completo e mantém a Órbita como atalho compacto e clicável.
-  renderHomeFull(root);
-  root.append(learningLaunchCard('personal'));
+  const state = store.getState();
+  const page = h('div.daily-page');
+  root.append(page);
+  const date = new Intl.DateTimeFormat('pt-BR', {weekday:'long', day:'numeric', month:'long'}).format(new Date());
+  page.append(h('header.daily-heading', h('h1', 'Hoje'), h('span', date)));
+  if (!F.hasBalanceBase(state)) {
+    page.append(h('section.daily-balance', h('h2', 'Quanto você tem hoje?'),
+      h('p', 'Comece pelo saldo disponível. Depois, informe quando recebe e quais contas precisa pagar.'),
+      h('button.daily-action', {type:'button', onclick:()=>startOnboarding({skipLearningGoal:true})}, 'Informar meu saldo')));
+  } else {
+    const sp = F.spendable(state);
+    const missing = sp.free < 0;
+    const period = sp.next.source === 'mes' ? 'o fim do mês' : longDate(sp.until);
+    page.append(h('section.daily-balance', h('h2', missing ? 'Falta para cobrir as contas' : 'Disponível por dia'),
+      h('strong.daily-number', money(missing ? -sp.free : Math.max(0, sp.perDay))),
+      h('p', 'Até ' + period + ' · estimativa com os dados informados'),
+      h('div.daily-actions',
+        h('button.daily-action', {type:'button', onclick:()=>import('./simulator.js').then(m=>m.openSimulator({method:'cash'}))}, 'Simular compra'),
+        h('button.daily-secondary', {type:'button', onclick:()=>explainSpendable(sp)}, 'Ver cálculo'))));
+  }
+  page.append(agendaCard(state));
+  const shortcuts = [['Movimentos','extrato'],['Cartões','cartoes'],['Planejamento','planos'],['Resumo completo','resumo']];
+  if (store.loansEnabled()) shortcuts.push(['Capital','emprestimos']);
+  page.append(h('nav.daily-shortcuts', {'aria-label':'Mais ferramentas'}, shortcuts.map(([label,route])=>
+    h('button',{type:'button',onclick:()=>go(route)}, label, h('span',{'aria-hidden':'true'},'↗')))));
 }
 
-function renderHomeFull(root) {
+export function renderHomeFull(root) {
   if(store.activeFinanceProfile()==='company'){renderCompanyHome(root);return;}
   const s = store.getState();
   const t0 = today(), cur = ymOf(t0), prev = addMonthsYM(cur, -1);

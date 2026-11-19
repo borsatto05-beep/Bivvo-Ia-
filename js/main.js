@@ -5,7 +5,7 @@ import * as cloud from './cloud.js';
 import { toast, openSheet, askSheet, closeAllSheets } from './ui.js';
 import { buildDemo } from './demo.js';
 import { settleChallenges } from './insights.js';
-import { renderHome } from './views/home.js';
+import { renderHome, renderHomeFull } from './views/home.js';
 import { renderExtrato } from './views/extrato.js';
 import { renderCards } from './views/cards.js';
 import { renderPlans } from './views/plans.js';
@@ -41,10 +41,11 @@ import { bindPublicTools } from './public-tools.js';
 initErrorTracking();
 
 const ROUTES = {
-  inicio: { title: 'Início', render: renderHome },
-  extrato: { title: 'Movimentações', render: renderExtrato },
+  inicio: { title: 'Hoje', render: renderHome },
+  resumo: { title: 'Resumo completo', render: renderHomeFull },
+  extrato: { title: 'Movimentos', render: renderExtrato },
   cartoes: { title: 'Cartões', render: renderCards },
-  calendario: { title: 'Calendário', render: renderCalendar },
+  calendario: { title: 'Agenda', render: renderCalendar },
   previsao: { title: 'Previsão', render: renderForecast },
   assistente: { title: 'Bivvo IA', render: renderAssistant },
   familia: { title: 'Família', render: renderFamily },
@@ -58,13 +59,10 @@ const ROUTES = {
 
 const TAB_NAV = {
   personal: () => [
-    { key: 'inicio', route: 'inicio', label: 'Início', iconClass: 'ico ico-home' },
+    { key: 'inicio', route: 'inicio', label: 'Hoje', iconClass: 'ico ico-home' },
     { key: 'extrato', route: 'extrato', label: 'Movimentos', iconClass: 'ico ico-list' },
-    store.loansEnabled()
-      ? { key: 'emprestimos', route: 'emprestimos', label: 'Capital', emoji: '◈' }
-      : { key: 'calendario', route: 'calendario', label: 'Calendário', emoji: '📅' },
-    { key: 'cartoes', route: 'cartoes', label: 'Cartões', iconClass: 'ico ico-card' },
-    { key: 'planos', route: 'planos', label: 'Planos', iconClass: 'ico ico-plan' }
+    { key: 'calendario', route: 'calendario', label: 'Agenda', iconClass: 'ico ico-plan' },
+    { key: 'voce', route: 'voce', label: 'Você', iconClass: 'ico ico-me' }
   ],
   couple: () => [
     { key: 'resumo', route: 'familia', params: { couple: '1' }, label: 'Casal', emoji: '💑' },
@@ -130,7 +128,7 @@ function render(routeChanged = false) {
   try { r.render(el, ctx); }
   catch (e) { console.error(e); el.append(h('div.empty', h('b', 'Esta tela encontrou um erro.'), h('p', 'Seus dados estão seguros. Recarregue a página para tentar de novo.'))); }
   if(!['voce','aprender'].includes(name)&&financeMode==='company'){const tutor=companyPageTutor(name);if(tutor){if(profileContext)profileContext.after(tutor);else el.prepend(tutor);}}
-  else if(!['inicio','voce','aprender'].includes(name)&&(financeMode==='personal'||financeMode==='couple')){const tutor=profilePageTutor(financeMode,name,params);if(tutor){if(profileContext)profileContext.after(tutor);else el.prepend(tutor);}}
+  else if(!(financeMode==='personal' && ['extrato','calendario'].includes(name)) && !['inicio','voce','aprender'].includes(name)&&(financeMode==='personal'||financeMode==='couple')){const tutor=profilePageTutor(financeMode,name,params);if(tutor){if(profileContext)profileContext.after(tutor);else el.prepend(tutor);}}
   const companyTitles={inicio:'Empresa',extrato:'Fluxo de caixa',cartoes:'Cartões empresariais',calendario:'Agenda financeira',previsao:'Previsão de caixa',planos:'Gestão da empresa',voce:'Você'};
   const coupleTitles={resumo:'Casal',gastos:'Gastos do casal',divisao:'Divisão do casal',agenda:'Agenda do casal'};
   const coupleTab = ['gastos','divisao','agenda'].includes(params.tab) ? params.tab : 'resumo';
@@ -165,7 +163,7 @@ function syncNav() {
     ?{inicio:'Empresa',extrato:'Caixa',cartoes:'Cartões',calendario:'Agenda',planos:'Gestão',voce:'Você'}
     :couple
       ?{inicio:'Pessoal',extrato:'Movimentações',cartoes:'Cartões',calendario:'Calendário',planos:'Planejamento',voce:'Você'}
-      :{inicio:'Início',extrato:'Movimentações',cartoes:'Cartões',calendario:'Calendário',planos:'Planejamento',voce:'Você'};
+      :{inicio:'Hoje',extrato:'Movimentos',cartoes:'Cartões',calendario:'Agenda',planos:'Planejamento',voce:'Você'};
   for(const [route,label] of Object.entries(labels)){
     $$('.rail [data-route="'+route+'"]').forEach(b=>{const text=[...b.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim());if(text)text.nodeValue='\n      '+label+'\n    ';});
   }
@@ -391,8 +389,7 @@ function bindAuth() {
   $('#landingDemo')?.addEventListener('click', () => { adminTrack('landing_demo_clicked', 'landing').catch(() => {}); enterDemo(); });
   $('#landingOrbitDemo')?.addEventListener('click',async()=>{
     adminTrack('landing_demo_clicked','landing',{content:'orbit'}).catch(()=>{});enterDemo();
-    const {chooseLearningGoal}=await import('./learning.js');let intent='expenses';try{intent=sessionStorage.getItem('bivvo_learning_intent_v1')||'expenses';}catch{}
-    if(['expenses','cards','debt','reserve'].includes(intent))chooseLearningGoal(intent,'personal');go('aprender');
+    go('inicio');
   });
   $('#landingLogin')?.addEventListener('click', () => showAuth({ direct: true }));
   const startFree = () => { adminTrack('ab_conversion','landing',{content:'landing_hero:'+landingVariant}).catch(() => {}); adminTrack('landing_signup_clicked', 'landing').catch(() => {}); showAuth({ direct: true }); setAuthMode('signup'); };

@@ -45,6 +45,7 @@
 <script src="js/theme.js?v=11.88.0"></script>
 <link rel="stylesheet" href="/reliability.css?v=11.88.0"/>
 <link rel="stylesheet" href="/leve-identity.css?v=11.88.1"/>
+<link rel="stylesheet" href="/dia.css?v=12">
 </head>
 <body class="booting">
 <a class="skip" href="#view">Pular para o conteúdo</a>
@@ -62,26 +63,18 @@
   <div class="l4-wrap">
     <header class="l4-hero orbit-landing-hero conversion-hero">
       <div class="l4-hero-copy">
-        <span class="eyebrow">MENOS DÚVIDA. MAIS CLAREZA PARA DECIDIR.</span>
-        <h1>Seu saldo não conta<br><em>a história toda.</em></h1>
-        <p class="conversion-lead">Descubra quanto pode gastar depois de considerar suas contas — e veja seu próximo passo para organizar o dinheiro.</p>
-        <div class="l4-hero-actions"><button class="btn primary" id="landingStartHero" type="button">Quero ver meu dinheiro com clareza <span aria-hidden="true">→</span></button><button class="btn ghost" id="landingHow" type="button">Veja como funciona ↓</button></div>
-        <div class="l4-trust"><span>✓ Cadastro gratuito</span><span>✓ Sem cartão para começar</span><span>✓ No celular e no computador</span></div>
-        <div class="conversion-points"><p><b>O que cabe hoje?</b> Uma referência para gastar até a próxima entrada.</p><p><b>O que vem pela frente?</b> Contas, faturas e parcelas no mesmo planejamento.</p><p><b>Por onde começar?</b> Explicações e passos práticos a partir dos seus registros.</p></div>
+        <h1>Quanto cabe<br><em>no seu dia?</em></h1>
+        <p class="conversion-lead">Veja quanto sobra até receber. Simule uma compra e acompanhe suas próximas contas.</p>
+        <div class="l4-hero-actions"><button class="btn primary" id="landingStartHero" type="button">Começar com meu saldo</button><button class="btn ghost" id="landingOrbitDemo" type="button">Explorar demonstração</button></div>
         <div class="bivvo-install-hero" data-bivvo-android-only><img src="/img/bivvo-leve-app-icon.png" alt=""><a class="bivvo-install-download" data-bivvo-apk href="/downloads/Bivvo-Controle-Financeiro.apk" download>Baixar para Android</a></div>
       </div>
       <div class="orbit-landing-demo conversion-preview" aria-label="Simulação ilustrativa do dinheiro livre">
-        <div class="conversion-preview-head"><span class="orbit-eyebrow">EXPERIMENTE UMA DECISÃO</span><span class="conversion-example">Dados fictícios</span></div>
+        <div class="conversion-preview-head"><span class="orbit-eyebrow">SIMULADOR DE COMPRA</span><span class="conversion-example">Dados fictícios</span></div>
         <div class="conversion-money"><span>Saldo do exemplo</span><b>R$ 1.800</b><span>Contas consideradas</span><b>− R$ 600</b></div>
-        <div class="conversion-free"><small>LIVRE NO PERÍODO · 15 DIAS</small><strong id="conversionFree">R$ 1.200,00</strong><span>O saldo é R$ 1.800. O valor livre é diferente.</span></div>
+        <div class="conversion-free"><small>LIVRE NO PERÍODO · 15 DIAS</small><strong id="conversionFree">R$ 1.200,00</strong><span>Saldo depois das contas e da compra simulada.</span></div>
         <label class="conversion-slider" for="conversionPurchase">E se você fizer uma compra de <b id="conversionPurchaseValue">R$ 0,00</b>?</label>
         <input id="conversionPurchase" type="range" min="0" max="1200" step="50" value="0" aria-label="Valor da compra simulada">
         <p class="conversion-simulation" aria-live="polite" id="conversionSimulation">Depois da compra, a referência fica em R$ 80,00 por dia.</p>
-        <div class="orbit-landing-choices" role="group" aria-label="O que você quer organizar primeiro?"><button type="button" data-orbit-intent="expenses" aria-pressed="true">Gastos</button><button type="button" data-orbit-intent="cards" aria-pressed="false">Cartões</button><button type="button" data-orbit-intent="debt" aria-pressed="false">Dívidas</button><button type="button" data-orbit-intent="reserve" aria-pressed="false">Reserva</button></div>
-        <div class="orbit-landing-readout" aria-live="polite"><h2 id="orbitPreviewTitle">Saiba o que cabe no seu dia.</h2><p id="orbitPreviewText">No seu cadastro, essa referência usa os valores que você registrar no Bivvo.</p></div>
-        <button class="btn primary" data-conversion-signup type="button">Quero fazer com meus números →</button>
-        <button class="conversion-demo-link" id="landingOrbitDemo" type="button">Prefiro explorar a demonstração primeiro</button>
-        <small class="orbit-landing-note">Exemplo simplificado, sem rendimento ou renda futura. A simulação não salva dados nem altera seu dinheiro.</small>
       </div>
     </header>
     <section class="orbit-landing-method" id="landingLearning"><div><span class="eyebrow">COMECE PELO QUE VOCÊ JÁ SABE</span><h2>Você não precisa organizar tudo de uma vez.</h2><p>Comece com seu saldo e os próximos compromissos. Acrescente os detalhes no seu ritmo e acompanhe como suas decisões mudam o planejamento.</p></div><ol><li><span>01</span><div><b>Crie sua conta grátis</b><p>Comece no navegador. Você pode explorar o app antes de escolher um plano pago.</p></div></li><li><span>02</span><div><b>Informe o que tem e o que precisa pagar</b><p>Saldo, contas e próxima entrada: os registros ajudam o Bivvo a calcular sua margem.</p></div></li><li><span>03</span><div><b>Veja seu próximo passo</b><p>Acompanhe a referência diária, revise os vencimentos e escolha uma ação possível para hoje.</p></div></li></ol></section>

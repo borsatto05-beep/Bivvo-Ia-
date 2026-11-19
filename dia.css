@@ -1,0 +1,45 @@
+/* Bivvo · visual do acompanhamento diário */
+.daily-page {display:grid;gap:22px;max-width:920px;margin:auto}
+.daily-heading {display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 18px}
+.daily-page .daily-heading {margin-bottom:0}
+.daily-heading h1 {font-size:clamp(28px,4vw,42px);letter-spacing:-.055em;line-height:1.1;margin:0}
+.daily-heading span {color:var(--ink-2);font-size:.9rem}
+.daily-balance {position:relative;overflow:hidden;isolation:isolate;background:#153e35;color:#fbfbf1;padding:clamp(24px,5vw,54px);border-radius:24px}
+.daily-balance::after {content:"";position:absolute;z-index:-1;right:-120px;top:-90px;width:310px;height:310px;border:1px solid #739886;border-radius:50%;box-shadow:0 0 0 28px #153e35,0 0 0 29px #426957,0 0 0 57px #153e35,0 0 0 58px #426957;opacity:.4;pointer-events:none}
+.daily-balance h2 {color:inherit;font-size:1.15rem;font-weight:600;margin:0 0 10px}
+.daily-number {display:block;font-weight:650;font-size:clamp(36px,7vw,76px);letter-spacing:-.055em;line-height:1.12;overflow-wrap:anywhere}
+.daily-balance p {color:#dbeadd;max-width:54ch;margin:12px 0 25px}
+.daily-actions {display:flex;gap:10px;flex-wrap:wrap}
+.daily-action,.daily-secondary {min-height:46px;padding:10px 20px;border-radius:12px;font:inherit;font-weight:650;cursor:pointer}
+.daily-action {background:#e1f4b5;color:#153e35;border:1px solid transparent}
+.daily-secondary {border:1px solid #8fa99d;color:white;background:#214a40}
+.daily-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
+.daily-shortcuts button {min-height:54px;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;padding:8px 14px}
+.daily-shortcuts button span {color:var(--ink-2)}
+.daily-capture {margin:4px 0 20px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px}
+.daily-capture h2 {font-size:1.05rem;margin:0 0 10px}
+.daily-summary {border-block:1px solid var(--line);padding:4px 0;margin:12px 0;color:var(--ink)}
+.daily-summary summary {padding:13px 6px;cursor:pointer;font-weight:650}
+#view .daily-page .home-agenda {box-shadow:none;border:1px solid var(--line);padding:22px}
+#landing .conversion-hero {background:transparent;border:none;box-shadow:none;padding-block:clamp(32px,6vw,84px);gap:clamp(20px,5vw,72px)}
+#landing .conversion-hero h1 {letter-spacing:-.065em;line-height:.99;font-size:clamp(44px,7vw,96px)}
+#landing .conversion-hero h1 em {color:var(--plum)}
+#landing .conversion-preview {border-radius:24px;box-shadow:none;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+#landing .conversion-free {background:#153e35;color:#fff;border:0;padding:20px;border-radius:14px}
+#landing .conversion-free :is(strong,small,span) {color:#fff}
+#landing .conversion-preview input[type=range] {accent-color:var(--plum)}
+#app .tabbar[data-profile-nav=personal] {grid-template-columns:repeat(4,minmax(0,1fr))}
+#app .tabbar button[hidden] {display:none!important}
+@media(max-width:600px){.daily-heading{margin-top:6px}.daily-page{gap:16px}.daily-balance{border-radius:18px}.daily-shortcuts button{padding-inline:8px}.daily-capture{padding:14px}}
+#app .rail {border-inline-end:1px solid var(--line);background:var(--surface)}
+#app .rail .brand {padding-block:18px}
+#app .rail button[data-route].on {background:var(--lilac);color:var(--plum);box-shadow:none}
+#app .rail-add.btn.primary,#app .btn.primary,.sheet .btn.primary {background:#205343;color:#fff;border-radius:12px;box-shadow:none}
+#app .card,.sheet .card {box-shadow:none;border-color:var(--line)}
+#app .tabbar {background:var(--surface);border-top:1px solid var(--line)}
+#app .tabbar .on {color:var(--plum)}
+#view .day-head,#view .agenda-row {border-bottom:1px solid var(--line)}
+#view .agenda-row {min-height:56px}
+#view .agenda-month h3 {margin-bottom:12px}
+.daily-action:hover,.daily-secondary:hover {filter:brightness(1.06)}
+.daily-page button:focus-visible,.daily-summary summary:focus-visible {outline:3px solid var(--nova-focus);outline-offset:3px}
