@@ -3,7 +3,7 @@ import {recurringMonthValue,setRecurringMonthValue} from '../recurring-values.js
 import {categoryPicker} from '../category-picker.js';
 import {requestQuote,applyQuote,quoteLabel,normalizeTicker} from '../market-quotes.js';
 /* Bivvo — formulários e folhas de detalhe. Toda gravação passa por store.commit. */
-import { h, money, money0, parseMoney, round2, today, addDays, ymOf, monthName, monthLabel, uid, num, shortDate, dayLabel, addMonthsYM, haptic, debounce, splitInstallments } from '../util.js';
+import { h, money, money0, parseMoney, parseDecimal, round2, today, addDays, ymOf, monthName, monthLabel, uid, num, shortDate, dayLabel, addMonthsYM, haptic, debounce, splitInstallments } from '../util.js';
 import * as store from '../store.js';
 import * as F from '../finance.js';
 import { openSheet, confirmSheet, toast, segmented, field, catIcon } from '../ui.js';
@@ -732,7 +732,7 @@ export function openInvestmentForm(inv) {
   function save() {
     const t = st.type, isMarket = t === 'Ações' || t === 'Fundos', isFixed = t === 'CDB' || t === 'Renda fixa';
     const nm = (isMarket ? name.value.trim().toUpperCase() : isFixed ? nameFixed.value.trim() : namePlain.value.trim());
-    const q = parseMoney(qty.value), p = price.getValue();
+    const q = parseDecimal(qty.value), p = price.getValue();
     const cost = isMarket ? round2(q * p) : value.getValue();
     if (!nm) { msg.textContent = 'Informe o nome do investimento.'; return; }
     if (!(cost > 0)) { msg.textContent = isMarket ? 'Informe quantidade e preço pago.' : 'Informe o valor aplicado.'; return; }

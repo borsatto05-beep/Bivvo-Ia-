@@ -42,7 +42,8 @@ async function sendPush(sub, data, vapid, { ttl = 43200, urgency = 'normal' } = 
   const r = await fetch(sub.endpoint, {
     method: 'POST',
     headers: { Authorization: vapidAuth(sub.endpoint, vapid), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: String(ttl), Urgency: urgency },
-    body
+    body,
+    signal: AbortSignal.timeout(10000)
   });
   return { ok: r.status >= 200 && r.status < 300, status: r.status, gone: r.status === 404 || r.status === 410 };
 }

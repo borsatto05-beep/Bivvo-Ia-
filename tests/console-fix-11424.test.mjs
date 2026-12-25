@@ -17,7 +17,7 @@ t('exclusão de pagamento preservada', /deleteLoanPayment\(l,p,sh\)/.test(loans)
 t('receber só juros preservado', /interestOnly:true/.test(loans));
 t('main importa módulo loans com cache-bust 11.42.6', /\.\/views\/loans\.js\?v=11\.42\.6/.test(main));
 t('versão pública acompanha package.json', util.includes("VERSION = '" + JSON.parse(read('package.json')).version + "'"));
-t('service worker 11.88.0', /bivvo-v11-88-0/.test(sw));
+t('service worker usa a versão atual do cache', new RegExp('bivvo-v'+JSON.parse(read('package.json')).version.replaceAll('.','-')).test(sw));
 t('CSP inclui hash de script observado no srcdoc', netlify.includes("'sha256-mTJ4cJaTm2Gw995gXePZdVfEYYgbh6FZu1bwcNE7Q1Y='"));
 t('CSP inclui hash de style observado no srcdoc', netlify.includes("'sha256-ti+3uTLCm2PTeuT2PIaIt1HWU52Pn4+bliwh6wz9b+s='"));
 t('CSP não liberou unsafe-inline em script-src principal', !/script-src [^;]*'unsafe-inline'/.test(netlify));

@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const size=f=>fs.statSync(f).size;
+// Mede o tamanho enviado ao navegador: arquivos de texto contam sem CRLF; binários pelo tamanho real.
+const TEXT=/\.(html|css|m?js|json|svg|txt|xml|webmanifest)$/i;
+const size=f=>{const buf=fs.readFileSync(f);return TEXT.test(f)?Buffer.byteLength(buf.toString('utf8').replace(/\r\n/g,'\n')):buf.length;};
 const walk=d=>fs.readdirSync(d,{withFileTypes:true}).reduce((n,e)=>{
   const full=path.join(d,e.name);
   // Arquivos distribuíveis sob demanda (APK, backups etc.) não fazem parte do peso carregado pelo app/site.

@@ -2,7 +2,7 @@ import {recurringMonthValue} from '../recurring-values.js';
 import { assetLogo } from '../asset-logo.js';
 import {quoteLabel} from '../market-quotes.js';
 /* Bivvo — Planos: orçamento, metas, desafios, contas fixas e investimentos. */
-import { h, money, money0, today, ymOf, monthName, monthLabel, diffDays, addMonthsYM, parseMoney, round2, shortDate, num, uid } from '../util.js';
+import { h, money, money0, today, ymOf, monthName, monthLabel, diffDays, addMonthsYM, parseMoney, parseDecimal, round2, shortDate, num, uid } from '../util.js';
 import * as store from '../store.js';
 import * as F from '../finance.js';
 import { CHALLENGES, challengeDef, challengeProgress, startChallenge } from '../insights.js';
@@ -531,7 +531,7 @@ function openCompanyProductForm(existing=null){
     id:existing?.id||uid(),name:name.value.trim(),kind:kind.value,category:category.value.trim()||'Geral',
     purchaseCost:parseMoney(purchase.value),freight:parseMoney(freight.value),packaging:parseMoney(packaging.value),otherDirect:parseMoney(other.value),salePrice:parseMoney(sale.value),
     cardFeePct:parseMoney(fee.value),taxPct:parseMoney(tax.value),commissionPct:parseMoney(commission.value),fixedAllocation:parseMoney(allocation.value),targetMarginPct:parseMoney(target.value),
-    soldQty:parseMoney(sold.value),stockQty:parseMoney(stock.value),minStock:parseMoney(minStock.value)
+    soldQty:parseDecimal(sold.value),stockQty:parseDecimal(stock.value),minStock:parseDecimal(minStock.value)
   });
   const shell=h('div.company-product-wizard');
   let step=1,sheet=null;

@@ -5,7 +5,7 @@ const {learningMetrics}=require('../lib/learning-metrics.js');
 const SUPABASE_URL='https://gqfirbhzjuzspermyvfy.supabase.co';
 const out=(code,data,headers={})=>({statusCode:code,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers},body:JSON.stringify(data)});
 async function adminAuth(event){const jwt=(event.headers.authorization||'').replace(/^Bearer\s+/i,'');const user=await userFromJwt(jwt);if(!user)return{error:out(401,{error:'Não autenticado'})};const rows=await rest(`admin_roles?user_id=eq.${user.id}&select=role`);if(!rows?.[0])return{error:out(403,{error:'Sem permissão administrativa'})};return{user,role:rows[0].role}}
-async function authUsers(page=1,perPage=1000){const h=adminHeaders();const r=await fetch(`${SUPABASE_URL}/auth/v1/admin/users?page=${page}&per_page=${perPage}`,{headers:h});if(!r.ok)throw new Error('Auth admin '+r.status);const j=await r.json();return j.users||[]}
+async function authUsers(page=1,perPage=1000){const h=adminHeaders();const r=await fetch(`${SUPABASE_URL}/auth/v1/admin/users?page=${page}&per_page=${perPage}`,{headers:h,signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error('Auth admin '+r.status);const j=await r.json();return j.users||[]}
 const ago=d=>new Date(Date.now()-d*86400000).toISOString(), sum=a=>a.reduce((s,x)=>s+Number(x.amount||0),0), pct=(a,b)=>b?100*a/b:0;
 const countBy=(rows,key)=>Object.entries(rows.reduce((o,x)=>{const k=x[key]||'unknown';o[k]=(o[k]||0)+1;return o},{})).sort((a,b)=>b[1]-a[1]);
 const uniq=(rows,key)=>new Set(rows.map(x=>x[key]).filter(Boolean));

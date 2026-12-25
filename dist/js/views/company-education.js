@@ -1,6 +1,6 @@
 /* Bivvo Empresa 11.60 — camada didática para quem está começando a empreender.
    Explica conceitos gerenciais; não substitui contabilidade, orientação fiscal ou jurídica. */
-import {h,money,money0,num,parseMoney,round2} from '../util.js';
+import {h,money,money0,num,parseMoney,parseDecimal,round2} from '../util.js';
 import {openSheet} from '../ui.js';
 import {businessGuide} from '../company-metrics.js';
 
@@ -181,7 +181,7 @@ export function openBusinessSimulator(type,defaults={}){
     calculate=()=>{const c=parseMoney(cost.value),r=parseMoney(rate.value)/100,m=parseMoney(margin.value)/100,den=1-r-m,price=den>0?c/den:0;result.replaceChildren(simMetric('Preço mínimo sugerido',price?money(price):'—',price?'good':'bad'),simMetric('Custos percentuais',`${(r*100).toFixed(1).replace('.',',')}%`),simMetric('Margem desejada',`${(m*100).toFixed(1).replace('.',',')}%`),h('p.company-sim-explain',den>0?'Esse preço cobre o custo informado, os percentuais e deixa a margem escolhida. Compare também com o valor percebido e o mercado.':'Taxas + margem chegaram a 100% ou mais. Reduza os percentuais para existir um preço calculável.'));};
   }else if(type==='profit'){
     const price=add('Preço de venda',defaults.price||0),cost=add('Custo variável por unidade',defaults.variableCost||0),fixed=add('Rateio fixo por unidade',defaults.fixedAllocation||0),qty=add('Quantidade vendida',defaults.qty||1);
-    calculate=()=>{const p=parseMoney(price.value),c=parseMoney(cost.value),f=parseMoney(fixed.value),q=parseMoney(qty.value),unit=p-c-f,total=unit*q,margin=p>0?unit/p:0;result.replaceChildren(simMetric('Lucro unitário estimado',money(unit),unit>=0?'good':'bad'),simMetric('Lucro no volume',money(total),total>=0?'good':'bad'),simMetric('Margem final',`${(margin*100).toFixed(1).replace('.',',')}%`,margin>0?'good':'bad'),h('p.company-sim-explain','Use essa leitura para comparar itens. Um produto pode vender menos e ainda gerar mais lucro total.'));};
+    calculate=()=>{const p=parseMoney(price.value),c=parseMoney(cost.value),f=parseMoney(fixed.value),q=parseDecimal(qty.value),unit=p-c-f,total=unit*q,margin=p>0?unit/p:0;result.replaceChildren(simMetric('Lucro unitário estimado',money(unit),unit>=0?'good':'bad'),simMetric('Lucro no volume',money(total),total>=0?'good':'bad'),simMetric('Margem final',`${(margin*100).toFixed(1).replace('.',',')}%`,margin>0?'good':'bad'),h('p.company-sim-explain','Use essa leitura para comparar itens. Um produto pode vender menos e ainda gerar mais lucro total.'));};
   }else if(type==='breakeven'){
     const fixed=add('Custos/despesas fixas mensais',defaults.fixed||0),margin=add('Margem de contribuição média',defaults.marginPct||20,{suffix:'%'});
     calculate=()=>{const f=parseMoney(fixed.value),m=parseMoney(margin.value)/100,be=m>0?f/m:0;result.replaceChildren(simMetric('Faturamento para empatar',be?money(be):'—',be?'warn':'bad'),simMetric('Estrutura fixa',money(f)),simMetric('Margem usada',`${(m*100).toFixed(1).replace('.',',')}%`),h('p.company-sim-explain',be?'Acima desse faturamento começa a existir espaço para lucro, desde que as premissas continuem válidas.':'Informe uma margem positiva para calcular.'));};

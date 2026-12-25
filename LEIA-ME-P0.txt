@@ -1,0 +1,20 @@
+BIVVO P0 — ARQUIVOS CORRIGIDOS
+================================
+Este ZIP contem SOMENTE os 33 arquivos alterados pela correcao P0, no mesmo
+caminho em que ficam no repositorio.
+
+COMO USAR (Windows):
+1. Extraia este ZIP.
+2. Copie a pasta "Bivvo-Ia-" extraida POR CIMA da pasta do seu Bivvo
+   (a que contem package.json, js/, netlify/).
+   No Windows Explorer: copie e cole na pasta, escolha "Substituir os arquivos".
+3. Abra a pasta do Bivvo no terminal e rode:
+      node scripts/build.mjs
+      node scripts/test.mjs
+   Resultado esperado: "111 suites passed; 0 failed."
+
+ATENCAO:
+- Faca backup da pasta antes (ou use git).
+- Nao copie a pasta bivvo_work (nao ha nada dela aqui).
+- O arquivo .patch NAO abre no WinRAR: ele e texto, nao um ZIP.
+- O dist/ dentro deste ZIP foi gerado pelo build com a correcao.

@@ -1,6 +1,6 @@
 /* Principal devolvido pertence ao Capital; juros e outras entradas ao saldo geral.
    Leitura do histórico: não cria nem reescreve lançamentos. */
-import {num, round2} from './util.js';
+import {num, round2, today} from './util.js';
 
 export function capitalReceivedValue(t) {
   if(t?.type!=='income')return 0;
@@ -28,7 +28,7 @@ export function receivedCapitalRows(s,until) {
 export const isCapitalTransfer = t => ['capital_transfer_in','capital_transfer_out'].includes(t?.transactionRole);
 
 export function capitalAvailable(s,until) {
-  const end=until||new Date().toISOString().slice(0,10);
+  const end=until||today();
   let value=0;
   for(const t of (s.transactions||[])){
     if(t.status!=='Pago'||(t.paidAt||t.date)>end)continue;

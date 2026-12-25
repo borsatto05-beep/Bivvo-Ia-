@@ -1,4 +1,5 @@
 import { installmentSchedule } from './loan-installments.js';
+import { today } from './util.js';
 // Contratos parcelados seguem o próximo vencimento em aberto, não parcelas antigas.
 export function loanCurrentDue(loan, payments = []) {
   if (!loan.installmentPlan) return loan.due || '';
@@ -11,7 +12,7 @@ export function loanDueInMonth(loan, month, payments = []) {
 }
 
 // Somente a competência escolhida. Não altera o saldo integral do contrato.
-export function loanMonthAmounts(loan,month,payments=[],asOf=new Date().toISOString().slice(0,10)){
+export function loanMonthAmounts(loan,month,payments=[],asOf=today()){
  const round=n=>Math.round((Number(n)||0)*100)/100;
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month))||loan.status==='paid')return {principal:0,interest:0,total:0,overdue:0};
  if(!loan.installmentPlan){

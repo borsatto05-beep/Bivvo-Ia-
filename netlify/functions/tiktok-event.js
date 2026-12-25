@@ -37,7 +37,7 @@ async function verifyFreshSupabaseUser(userId) {
   const url = `https://gqfirbhzjuzspermyvfy.supabase.co/auth/v1/admin/users/${encodeURIComponent(userId)}`;
   const headers = { apikey: key, 'Cache-Control': 'no-store' };
   if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`;
-  const r = await fetch(url, { headers });
+  const r = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
   if (!r.ok) return null;
   const user = await r.json().catch(() => null);
   if (!user?.id || user.id !== userId) return null;
@@ -103,7 +103,8 @@ exports.handler = async event => {
     const r = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Access-Token': token },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000)
     });
     const response = await r.json().catch(() => ({}));
     if (!r.ok || response?.code !== 0) {

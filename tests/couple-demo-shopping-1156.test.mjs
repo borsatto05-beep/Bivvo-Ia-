@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const view=fs.readFileSync('js/views/family.js','utf8');
-const client=fs.readFileSync('js/family.js','utf8');
-const api=fs.readFileSync('netlify/functions/family.js','utf8');
-const sql=fs.readFileSync('supabase-couple-shopping-11-56.sql','utf8');
+const view=fs.readFileSync('js/views/family.js','utf8').replace(/\r\n/g,'\n');
+const client=fs.readFileSync('js/family.js','utf8').replace(/\r\n/g,'\n');
+const api=fs.readFileSync('netlify/functions/family.js','utf8').replace(/\r\n/g,'\n');
+const sql=fs.readFileSync('supabase-couple-shopping-11-56.sql','utf8').replace(/\r\n/g,'\n');
 assert(view.includes('buildCoupleDemo()'),'Casal precisa ter dados de demonstração próprios');
 assert(view.includes("if (ctx.demo) {\n    if (coupleMode)"),'demonstração deve abrir o Casal sem bloquear a página');
 assert(view.includes('Ana & Caio')&&view.includes("shop('Arroz 5 kg'")&&view.includes("shop('Leite'"),'demo do Casal deve trazer casal e lista preenchida');

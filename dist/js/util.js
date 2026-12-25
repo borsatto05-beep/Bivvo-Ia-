@@ -18,16 +18,37 @@ export const moneyShort = v => {
   return money0(n);
 };
 export const pct = (v, d = 0) => (num(v)).toFixed(d).replace('.', ',') + '%';
-/* Converte "1.234,56", "1234.56", "R$ 12" em número. */
+/* Converte texto em número. Aceita "1.234,56" (pt-BR), "1234.56", "R$ 12,50",
+   "1.234" (milhar), "50,00-" (negativo à direita) e "1,234.56" (formato en). */
 export function parseMoney(s) {
-  if (typeof s === 'number') return s;
+  if (typeof s === 'number') return Number.isFinite(s) ? s : 0;
   let t = String(s ?? '').replace(/[^\d,.-]/g, '');
   if (!t) return 0;
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
-  else if ((t.match(/\./g) || []).length > 1) t = t.replace(/\./g, '');
+  let neg = false;
+  if (t.startsWith('-')) { neg = true; t = t.slice(1); }
+  if (t.endsWith('-')) { neg = true; t = t.slice(0, -1); }
+  t = t.replace(/-/g, '');
+  if (!t) return 0;
+  const dots = (t.match(/\./g) || []).length, commas = (t.match(/,/g) || []).length;
+  if (dots && commas) {
+    if (t.lastIndexOf(',') > t.lastIndexOf('.')) t = t.replace(/\./g, '').replace(/,/g, '.'); // pt-BR
+    else t = t.replace(/,/g, ''); // en: 1,234.56
+  } else if (commas) {
+    if (commas > 1) t = t.replace(/,/g, ''); // milhares
+    else t = t.replace(',', '.');
+  } else if (dots > 1) {
+    const last = t.slice(t.lastIndexOf('.') + 1);
+    t = last.length === 3 ? t.replace(/\./g, '') : t.slice(0, t.lastIndexOf('.')).replace(/\./g, '') + '.' + last;
+  } else if (dots === 1) {
+    const i = t.indexOf('.'), before = t.slice(0, i), after = t.slice(i + 1);
+    if (after.length === 3 && before !== '' && before !== '0') t = before + after; // 1.234 = mil duzentos e trinta e quatro
+  }
   const n = Number(t);
-  return Number.isFinite(n) ? n : 0;
+  if (!Number.isFinite(n)) return 0;
+  return neg ? -n : n;
 }
+/* Quantidades, estoques e percentuais: mesma regra de números do app (vírgula decimal, ponto de milhar). */
+export function parseDecimal(s) { return parseMoney(s); }
 /* Divide um total em n parcelas que somam exatamente o total. */
 export function splitInstallments(total, parts) {
   const cents = Math.round(num(total) * 100), n = Math.max(1, Math.floor(parts));

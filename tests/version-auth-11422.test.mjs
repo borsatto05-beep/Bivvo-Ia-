@@ -12,7 +12,7 @@ const main=read('js/main.js');
 t('versão pública acompanha package.json', util.includes("VERSION = '" + JSON.parse(read('package.json')).version + "'"));
 t('index faz cache-bust do app.css', /app\.css\?v=11\.88\.0/.test(index));
 t('index faz cache-bust do main.js', /js\/main\.js\?v=11\.88\.0/.test(index));
-t('service worker usa cache 11.88.0', /bivvo-v11-88-0/.test(sw));
+t('service worker usa a versão atual do cache', new RegExp('bivvo-v'+JSON.parse(read('package.json')).version.replaceAll('.','-')).test(sw));
 const builtSw=read('dist/sw.js');
 t('shell gerado contém app.css e main.js com hashes',builtSw.includes('/app.css')&&builtSw.includes('/js/main.js')&&builtSw.includes('sha256')&&!builtSw.includes('BUILD_PRECACHE'));
 t('Supabase usa clientPromise compartilhada', /let client = null, clientPromise = null/.test(cloud)&&/if \(clientPromise\) return clientPromise/.test(cloud));

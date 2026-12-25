@@ -8,7 +8,7 @@ restoreBinaryAssets();
 buildNotificationEngine();
 const appVersion=JSON.parse(readFileSync('package.json','utf8')).version;
 const root=path.resolve('.'),out=path.join(root,'dist');
-const excluded=new Set(['dist','netlify','tests','scripts','node_modules','.git','_seo','work','output']);
+const excluded=new Set(['dist','netlify','tests','scripts','node_modules','.git','_seo','work','output','bivvo_work']);
 const allowed=/\.(html|css|m?js|png|jpe?g|svg|ico|woff2?|webmanifest|xlsx|xml|apk)$/i;
 const paths=[];
 function visit(dir,rel='') {
