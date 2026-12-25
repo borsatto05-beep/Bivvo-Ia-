@@ -4,11 +4,17 @@
 :root {
   --bg: #f6f5f0; --surface: #FFFFFF; --glass: rgba(255,255,255,.78); --sunk: #eeefe8;
   --ink: #1b2421; --ink-2: #66756f; --ink-3: #9daba6; --line: #e5eeeb;
-  --plum: #37b484; --magenta: #34ab7d; --blush: #eeefe8; --lilac: #eeefe8;
+  /* Tokens de interface: verde profundo com contraste consistente em controles e texto. */
+  --plum: #176B54; --magenta: #1B7457; --blush: #edf5f1; --lilac: #edf5f1;
   --amber: #C7731A; --amber-bg: #FDF1E3; --red: #D42A5B; --red-bg: #FDE8EE; --pos: #35ae80;
   --grad: linear-gradient(120deg, var(--plum), var(--magenta));
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --text-xs: .75rem; --text-sm: .875rem; --text-base: 1rem; --text-lg: 1.125rem;
+  --text-xl: 1.375rem; --text-2xl: 1.75rem;
   --r-lg: 24px; --r-md: 16px; --r-sm: 12px;
-  --shadow: 0 1px 0 rgba(23,77,64,.04), 0 8px 24px -12px rgba(23,77,64,.18);
+  --shadow: 0 1px 2px rgba(23,77,64,.05), 0 10px 28px -16px rgba(23,77,64,.22);
+  --shadow-raised: 0 10px 28px -12px rgba(23,77,64,.28), 0 2px 5px rgba(23,77,64,.07);
   --display: 'Bricolage', ui-rounded, system-ui, sans-serif;
   --body: system-ui, -apple-system, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
@@ -743,13 +749,13 @@ body.split-mode .boot { display: none; }
 
 :root {
   --premium-ease: cubic-bezier(.2,.8,.2,1);
-  --premium-shadow: 0 1px 0 rgba(23,77,64,.03), 0 12px 32px -18px rgba(23,77,64,.28);
-  --premium-shadow-up: 0 16px 38px -20px rgba(23,77,64,.34);
+  --premium-shadow: var(--shadow);
+  --premium-shadow-up: var(--shadow-raised);
 }
 
 /* acabamento global sem mudar a identidade */
 .card {
-  border: 1px solid rgba(23,77,64,.78);
+  border: 1px solid color-mix(in srgb, var(--plum) 10%, var(--line));
   box-shadow: var(--premium-shadow);
   transition: transform .18s var(--premium-ease), box-shadow .22s ease, border-color .22s ease;
 }
@@ -1557,4 +1563,31 @@ radial-gradient(circle at 82% 4%,rgba(23,77,64,.13),transparent 28rem),radial-gr
 .you-profile button{min-width:44px;min-height:44px}
 .you-menu-sheet .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:380px){.you-overview .menu{padding-inline:12px}.you-menu-sheet .stats{grid-template-columns:1fr}.you-profile-copy h2{font-size:1.12rem}}
+
+/* Base visual compartilhada do Bivvo */
+.btn {
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  transition: background-color .18s ease, box-shadow .18s ease, transform .14s ease;
+}
+.btn.primary {
+  box-shadow: 0 5px 14px -8px rgba(23,77,64,.72);
+}
+.btn.primary:hover {
+  filter: brightness(1.06);
+}
+.input {
+  border-radius: var(--r-sm);
+  border-color: color-mix(in srgb, var(--ink-2) 20%, var(--line));
+}
+.input:focus {
+  border-color: var(--plum);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--plum) 16%, transparent);
+}
+.field > span {
+  font-size: var(--text-sm);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+}
 
