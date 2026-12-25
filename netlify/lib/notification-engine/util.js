@@ -49,6 +49,34 @@ export function parseMoney(s) {
 }
 /* Quantidades, estoques e percentuais: mesma regra de números do app (vírgula decimal, ponto de milhar). */
 export function parseDecimal(s) { return parseMoney(s); }
+/* Taxas e cotas usam separador decimal único. Não aplicar a estoque ou moeda. */
+export function parseFraction(value) {
+  const t = String(value ?? '').trim();
+  if (!t) return 0;
+  if (!/^-?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(t)) return NaN;
+  const n = Number(t.replace(',', '.'));
+  return Number.isFinite(n) ? n : NaN;
+}
+export const fractionInput = n => n == null ? '' : Number(n).toLocaleString('pt-BR', {useGrouping:false,maximumFractionDigits:20});
+
+/* Validação de campos manuais. Importadores antigos mantêm a leitura tolerante. */
+export function validAmount(value) {
+  const t = String(value ?? '').trim().replace(/^R\$\s*/i,'');
+  if (!t) return !String(value ?? '').trim();
+  const body = t.replace(/^-|-$/,'');
+  return /^(?:\d+|(?:\d+)?[.,]\d+|\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:,\d{3})+\.\d+)$/.test(body)
+    && Number.isFinite(Number(body.replace(/[.,]/g,'')));
+}
+export function parseInterest(value,mode) {
+  return mode === 'fixed' ? (validAmount(value) ? parseMoney(value) : NaN) : parseFraction(value);
+}
+
+/* A edição de posição não deve reescrever o aporte registrado no extrato. */
+export function changesLinkedDeposit(inv,transactions,cost,date) {
+  if (!inv || !(inv.txId || transactions.some(t=>t.type==='expense' && t.investmentId===inv.id))) return false;
+  return round2(inv.costBasis ?? inv.value)!==cost || (inv.purchaseDate || today())!==date;
+}
+
 /* Divide um total em n parcelas que somam exatamente o total. */
 export function splitInstallments(total, parts) {
   const cents = Math.round(num(total) * 100), n = Math.max(1, Math.floor(parts));

@@ -1,6 +1,6 @@
 import {learningLaunchCard} from './learning.js';
 /* Bivvo 11.45 — Espaço Família + Painel Casal */
-import { h, s, money, money0, uid, today, parseMoney, parseDecimal, ymOf, monthName, monthShort, addDays, round2, num } from '../util.js';
+import { h, s, money, money0, uid, today, validAmount, parseMoney, parseDecimal, ymOf, monthName, monthShort, addDays, round2, num } from '../util.js';
 import * as store from '../store.js';
 import * as family from '../family.js';
 import * as cloud from '../cloud.js';
@@ -315,7 +315,7 @@ function openShoppingItem(d,item=null) {
   const buttons=[];
   if(item) buttons.push(h('button.btn.ghost.danger-text',{onclick:()=>deleteShoppingItem(item,d,sh)},'Excluir'));
   buttons.push(h('button.btn.primary',{onclick:async()=>{
-    if(busy)return; const quantity=Math.max(.01,parseDecimal(qty.value)||1), price=Math.max(0,parseMoney(unitPrice.value)||0), actualTotal=Math.max(0,parseMoney(actual.value)||0);
+    if(busy)return; if([qty,unitPrice,actual].some(el=>!validAmount(el.value))){msg.textContent='Revise quantidades e valores.';return;} const quantity=Math.max(.01,parseDecimal(qty.value)||1), price=Math.max(0,parseMoney(unitPrice.value)||0), actualTotal=Math.max(0,parseMoney(actual.value)||0);
     if(!name.value.trim()){msg.textContent='Digite o item.';return;} busy=true;
     try{
       if(ctx.demo){

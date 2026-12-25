@@ -2,7 +2,7 @@ import {recurringMonthValue} from '../recurring-values.js';
 import { assetLogo } from '../asset-logo.js';
 import {quoteLabel} from '../market-quotes.js';
 /* Bivvo — Planos: orçamento, metas, desafios, contas fixas e investimentos. */
-import { h, money, money0, today, ymOf, monthName, monthLabel, diffDays, addMonthsYM, parseMoney, parseDecimal, round2, shortDate, num, uid } from '../util.js';
+import { h, money, money0, today, ymOf, monthName, monthLabel, diffDays, addMonthsYM, parseFraction, validAmount, parseMoney, parseDecimal, round2, shortDate, num, uid } from '../util.js';
 import * as store from '../store.js';
 import * as F from '../finance.js';
 import { CHALLENGES, challengeDef, challengeProgress, startChallenge } from '../insights.js';
@@ -345,7 +345,7 @@ function investments(root) {
     h('div.asset-pie-legend', assets.map((x, i) => h('button', { type: 'button', onclick: () => showAsset(x), 'aria-label': `Abrir detalhes de ${x.label}` }, h('i', { class: `v${i % 6}` }), h('span', x.label), h('b', `${(x.value / assetTotal * 100).toFixed(1).replace('.', ',')}%`), h('small', money0(x.value)))))
   ));
   const cdi = h('input.input.sm.pct-input', { type: 'text', inputmode: 'decimal', value: String(s.cdiReference).replace('.', ','), 'aria-label': 'CDI de referência ao ano' });
-  cdi.addEventListener('change', () => { const v = parseMoney(cdi.value); if (v > 0 && v < 50) { store.commit(st => { st.cdiReference = v; }); toast('CDI de referência atualizado'); } });
+  cdi.addEventListener('change', () => { const v = parseFraction(cdi.value); if (!(v > 0 && v < 50)) {toast('Informe um CDI positivo abaixo de 50%.',{tone:'warn'});return;} store.commit(st => { st.cdiReference = v; }); toast('CDI de referência atualizado'); });
   root.append(h('section.card', h('div.card-head', h('h3', 'Carteira'), h('button.link.sm', { type: 'button', onclick: refreshQuotes }, 'Atualizar cotações')),
     h('div.list', s.investments.map(x => {
       const v = F.investmentValue(x, s), cost = num(x.costBasis ?? x.value), r = v - cost;
@@ -530,7 +530,7 @@ function openCompanyProductForm(existing=null){
   const read=()=>({
     id:existing?.id||uid(),name:name.value.trim(),kind:kind.value,category:category.value.trim()||'Geral',
     purchaseCost:parseMoney(purchase.value),freight:parseMoney(freight.value),packaging:parseMoney(packaging.value),otherDirect:parseMoney(other.value),salePrice:parseMoney(sale.value),
-    cardFeePct:parseMoney(fee.value),taxPct:parseMoney(tax.value),commissionPct:parseMoney(commission.value),fixedAllocation:parseMoney(allocation.value),targetMarginPct:parseMoney(target.value),
+    cardFeePct:parseFraction(fee.value),taxPct:parseFraction(tax.value),commissionPct:parseFraction(commission.value),fixedAllocation:parseMoney(allocation.value),targetMarginPct:parseFraction(target.value),
     soldQty:parseDecimal(sold.value),stockQty:parseDecimal(stock.value),minStock:parseDecimal(minStock.value)
   });
   const shell=h('div.company-product-wizard');
@@ -539,7 +539,12 @@ function openCompanyProductForm(existing=null){
   const stepper=()=>h('div.company-wizard-stepper',[1,2,3,4].map(n=>h('button'+(step===n?'.on':'')+(step>n?'.done':''),{type:'button',onclick:()=>{step=n;draw();}},h('span',step>n?'✓':String(n)),h('small',['Identificação','Custo real','Venda e taxas','Resultado'][n-1]))));
   const intro=(icon,title,text)=>h('div.company-wizard-intro',h('span',icon),h('div',h('h3',title),h('p',text)));
   const statusFor=m=>m.contributionMargin>=.25?['good','Saudável','A margem tem boa folga para ajudar a pagar a estrutura.']:m.contributionMargin>=.12?['warn','Atenção','Existe contribuição, mas mudanças de custo ou desconto podem apertar o resultado.']:['bad','Risco','A margem está muito apertada ou negativa. Revise preço e custos antes de crescer volume.'];
-  const save=()=>{const p=read();if(!p.name){toast('Informe o nome do produto ou serviço.',{tone:'warn'});step=1;draw();setTimeout(()=>name.focus(),60);return;}if(p.salePrice<=0){toast('Informe o preço de venda.',{tone:'warn'});step=3;draw();setTimeout(()=>sale.focus(),60);return;}store.commit(st=>{const i=st.companyProducts.findIndex(x=>x.id===p.id);if(i>=0)st.companyProducts[i]=p;else st.companyProducts.push(p);});sheet.close();toast(existing?'Produto/serviço atualizado':'Produto/serviço cadastrado');rerender();};
+  const save=()=>{const p=read();
+    const badCost=[purchase,freight,packaging,other].some(el=>!validAmount(el.value));
+    if(badCost||[sale,allocation,sold,stock,minStock].some(el=>!validAmount(el.value))||[fee,tax,commission,target].some(el=>!Number.isFinite(parseFraction(el.value)))){
+      toast('Revise o formato dos valores e percentuais.',{tone:'warn'});step=badCost?2:3;draw();return;
+    }
+    if(!p.name){toast('Informe o nome do produto ou serviço.',{tone:'warn'});step=1;draw();setTimeout(()=>name.focus(),60);return;}if(p.salePrice<=0){toast('Informe o preço de venda.',{tone:'warn'});step=3;draw();setTimeout(()=>sale.focus(),60);return;}store.commit(st=>{const i=st.companyProducts.findIndex(x=>x.id===p.id);if(i>=0)st.companyProducts[i]=p;else st.companyProducts.push(p);});sheet.close();toast(existing?'Produto/serviço atualizado':'Produto/serviço cadastrado');rerender();};
   const nav=()=>h('div.company-wizard-nav',step>1?h('button.btn.ghost',{type:'button',onclick:()=>{step--;draw();}},'← Voltar'):h('span'),step<4?h('button.btn.primary',{type:'button',onclick:()=>{if(step===1&&!name.value.trim()){toast('Dê um nome ao produto ou serviço.',{tone:'warn'});name.focus();return;}step++;draw();}},'Continuar →'):h('button.btn.primary',{type:'button',onclick:save},existing?'Salvar alterações':'Cadastrar'));
   const resultStep=()=>{const p=read(),m=CM.productMetrics(p,fixed),[tone,label,explain]=statusFor(m);return h('div.company-wizard-result',
     intro('✅','Resultado automático','Agora o Bivvo junta tudo o que você informou e traduz em números de decisão.'),
@@ -555,7 +560,7 @@ function openCompanyProductForm(existing=null){
     shell.replaceChildren(stepper());
     if(step===1)shell.append(intro('1️⃣','Identifique o que você vende','Comece simples. Nome e categoria servem para comparar produtos e serviços depois.'),h('div.company-wizard-panel',guidedProductField('Nome',name,'name'),guidedProductField('Tipo',kind,'name'),guidedProductField('Categoria',category,'category')));
     if(step===2)shell.append(intro('2️⃣','Descubra o custo real por unidade','Não olhe só o fornecedor. Some tudo que existe para entregar uma unidade ao cliente.'),h('div.company-wizard-panel.form-grid.two',guidedProductField('Compra / matéria-prima / mão de obra direta',purchase,'purchaseCost'),guidedProductField('Frete por unidade',freight,'freight'),guidedProductField('Embalagem por unidade',packaging,'packaging'),guidedProductField('Outros custos diretos',other,'otherDirect')),h('div.company-wizard-tip',h('b','Regra prática'),h('p','Se o gasto só existe porque uma unidade foi vendida, provavelmente é custo direto/variável. Aluguel e contador não entram aqui.')),lessonButton('variableCosts',{},'? Aula: custo real'));
-    if(step===3)shell.append(intro('3️⃣','Informe venda, taxas e estrutura','Agora entram os percentuais que comem parte da venda e as premissas para simular margem.'),h('div.company-wizard-panel.form-grid.two',guidedProductField('Preço de venda',sale,'salePrice'),guidedProductField('Taxa cartão / marketplace (%)',fee,'cardFeePct'),guidedProductField('Impostos (%)',tax,'taxPct','Use a alíquota efetiva da sua empresa quando souber.'),guidedProductField('Comissão (%)',commission,'commissionPct'),guidedProductField('Rateio fixo por unidade',allocation,'fixedAllocation'),guidedProductField('Margem desejada (%)',target,'targetMarginPct'),guidedProductField('Quantidade vendida no mês',sold,'soldQty')),kind.value==='product'?h('div.company-wizard-panel.form-grid.two',guidedProductField('Estoque atual',stock,'stockQty'),guidedProductField('Estoque mínimo',minStock,'minStock')):null,h('div.company-product-learn-actions',lessonButton('pricing',{},'? Como formar preço'),h('button.btn.sm',{type:'button',onclick:()=>openBusinessSimulator('price',{cost:CM.productMetrics(read(),fixed).realCost,ratePct:parseMoney(fee.value)+parseMoney(tax.value)+parseMoney(commission.value),marginPct:parseMoney(target.value)})},'Simular preço ideal')));
+    if(step===3)shell.append(intro('3️⃣','Informe venda, taxas e estrutura','Agora entram os percentuais que comem parte da venda e as premissas para simular margem.'),h('div.company-wizard-panel.form-grid.two',guidedProductField('Preço de venda',sale,'salePrice'),guidedProductField('Taxa cartão / marketplace (%)',fee,'cardFeePct'),guidedProductField('Impostos (%)',tax,'taxPct','Use a alíquota efetiva da sua empresa quando souber.'),guidedProductField('Comissão (%)',commission,'commissionPct'),guidedProductField('Rateio fixo por unidade',allocation,'fixedAllocation'),guidedProductField('Margem desejada (%)',target,'targetMarginPct'),guidedProductField('Quantidade vendida no mês',sold,'soldQty')),kind.value==='product'?h('div.company-wizard-panel.form-grid.two',guidedProductField('Estoque atual',stock,'stockQty'),guidedProductField('Estoque mínimo',minStock,'minStock')):null,h('div.company-product-learn-actions',lessonButton('pricing',{},'? Como formar preço'),h('button.btn.sm',{type:'button',onclick:()=>openBusinessSimulator('price',{cost:CM.productMetrics(read(),fixed).realCost,ratePct:parseFraction(fee.value)+parseFraction(tax.value)+parseFraction(commission.value),marginPct:parseFraction(target.value)})},'Simular preço ideal')));
     if(step===4)shell.append(resultStep());
     shell.append(nav());
   };

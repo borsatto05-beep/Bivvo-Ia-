@@ -21,26 +21,60 @@ const ADMIN_HELP = {
   'Checkout → pago': ['O que é', 'Percentual de pessoas que iniciaram checkout e tiveram pagamento aprovado.', 'Por que importa', 'Mostra se existe atrito no pagamento.', 'Como interpretar', 'Se estiver baixo, investigue preço, erro de pagamento, confiança e experiência do checkout.'],
 };
 
-let ADMIN_HELP_MODAL = null;
-function showAdminHelp(title, parts = []) {
-  if (ADMIN_HELP_MODAL) ADMIN_HELP_MODAL.remove();
+let closeAdminDialog = null;
+function openAdminDialog(trigger, selector, title, ...content) {
+  closeAdminDialog?.();
+  const previous = trigger || document.activeElement;
+  const close = h('button.admin-help-close', {
+    type: 'button', 'aria-label': 'Fechar', onclick: dismiss
+  }, '×');
+  const panel = h(selector, {
+    role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabIndex: -1
+  }, close, ...content);
+  const backdrop = h('div.admin-help-backdrop', {
+    onclick: event => { if (event.target === backdrop) dismiss(); },
+    onkeydown: event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        dismiss();
+      } else if (event.key === 'Tab') {
+        const controls = panel.querySelectorAll('button:not(:disabled),a[href],[tabindex="0"]');
+        const first = controls[0] || panel, last = controls[controls.length - 1] || panel;
+        if (document.activeElement === panel || document.activeElement === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }
+    }
+  }, panel);
+  const background = [...document.body.children].filter(el => !el.inert);
+  function dismiss() {
+    if (closeAdminDialog !== dismiss) return;
+    closeAdminDialog = null;
+    backdrop.remove();
+    for (const el of background) el.inert = false;
+    if (previous?.isConnected) previous.focus({ preventScroll: true });
+  }
+  closeAdminDialog = dismiss;
+  document.body.append(backdrop);
+  close.focus();
+  for (const el of background) el.inert = true;
+}
+
+function showAdminHelp(title, parts = [], trigger) {
   const rows = [];
   for (let i = 0; i < parts.length; i += 2) {
     rows.push(h('div.admin-help-block', h('b', parts[i] || ''), h('p', parts[i + 1] || '')));
   }
-  ADMIN_HELP_MODAL = h('div.admin-help-backdrop', { onclick: (e) => { if (e.target === ADMIN_HELP_MODAL) { ADMIN_HELP_MODAL.remove(); ADMIN_HELP_MODAL = null; } } },
-    h('section.admin-help-modal',
-      h('button.admin-help-close', { type: 'button', 'aria-label': 'Fechar', onclick: () => { ADMIN_HELP_MODAL?.remove(); ADMIN_HELP_MODAL = null; } }, '×'),
-      h('small', 'EXPLICAÇÃO SIMPLES'), h('h2', title), ...rows
-    )
-  );
-  document.body.append(ADMIN_HELP_MODAL);
+  openAdminDialog(trigger, 'section.admin-help-modal', title,
+    h('small', 'EXPLICAÇÃO SIMPLES'), h('h2', title), ...rows);
 }
 
 function metric(label, value, sub = '') {
   const help = ADMIN_HELP[label] || ['O que é', `Este indicador mostra ${label.toLowerCase()} dentro do período selecionado.`, 'Por que importa', 'Ele ajuda a entender uma parte do funcionamento do Bivvo. Evite tomar decisões olhando apenas este número.', 'Como interpretar', sub ? `Use o contexto mostrado abaixo do número (${sub}) e compare com períodos anteriores.` : 'Compare com outros indicadores da mesma tela e com períodos anteriores.'];
   return h('article.admin-kpi',
-    h('div.admin-kpi-label', h('span', label), h('button.admin-help-btn', { type: 'button', title: `Entender ${label}`, 'aria-label': `Entender ${label}`, onclick: () => showAdminHelp(label, help) }, '?')),
+    h('div.admin-kpi-label', h('span', label), h('button.admin-help-btn', { type: 'button', title: `Entender ${label}`, 'aria-label': `Entender ${label}`,  'aria-haspopup': 'dialog', onclick: e => showAdminHelp(label, help, e.currentTarget) }, '?')),
     h('b', value),
     sub ? h('small', sub) : null
   );
@@ -700,8 +734,7 @@ function stageTone(stage='') {
   return 'neutral';
 }
 function planLabel(plan){const p=String(plan||'free').toLowerCase();return ({free:'Grátis',plus:'Plus',pro:'Pro',family:'Família'})[p]||plan||'Grátis';}
-function openUserJourney(x){
-  if(ADMIN_HELP_MODAL)ADMIN_HELP_MODAL.remove();
+function openUserJourney(x, trigger) {
   const milestones=[
     ['Cadastro',x.milestones?.signup_at],
     ['Ativou o Bivvo',x.milestones?.activation_at],
@@ -715,9 +748,7 @@ function openUserJourney(x){
     h('span.admin-journey-dot',at?'✓':String(i+1)),
     h('div',h('b',label),h('small',at?dateTime(at):'Ainda não aconteceu'))
   )));
-  ADMIN_HELP_MODAL=h('div.admin-help-backdrop',{onclick:(e)=>{if(e.target===ADMIN_HELP_MODAL){ADMIN_HELP_MODAL.remove();ADMIN_HELP_MODAL=null;}}},
-    h('section.admin-help-modal.admin-user-journey-modal',
-      h('button.admin-help-close',{type:'button','aria-label':'Fechar',onclick:()=>{ADMIN_HELP_MODAL?.remove();ADMIN_HELP_MODAL=null;}},'×'),
+  openAdminDialog(trigger, 'section.admin-help-modal.admin-user-journey-modal', x.name||x.email||'Usuário',
       h('small','JORNADA DO USUÁRIO'),h('h2',x.name||x.email||'Usuário'),
       h('div.admin-journey-summary',
         h('div',h('small','ORIGEM INICIAL'),h('b',acquisitionLabel(x.acquisition_source))),
@@ -727,9 +758,7 @@ function openUserJourney(x){
       ),
       journey,
       h('p.admin-note','A jornada mostra somente eventos técnicos do produto. Etapas sem evento confiável permanecem como “Ainda não aconteceu”.')
-    )
   );
-  document.body.append(ADMIN_HELP_MODAL);
 }
 
 async function userActivity(root) {
@@ -770,7 +799,7 @@ async function userActivity(root) {
         h('div.admin-user-main',h('div.admin-user-avatar',(x.name||x.email||'?').trim().slice(0,1).toUpperCase()),h('div.admin-user-id',
           h('div',h('b',x.name||'Sem nome'),x.online?h('span.admin-online-badge','● Online'):h('span.admin-offline-badge','Offline'),h(`span.admin-stage-badge.${stageTone(x.conversion_stage)}`,x.conversion_stage||'Cadastrou')),
           h('small',x.email||'Sem e-mail'),
-          h('div.admin-user-contact',x.phone?h('small',`WhatsApp: ${x.phone}`):h('small','WhatsApp não cadastrado'),wa?h('a.btn.admin-whatsapp-btn',{href:wa,target:'_blank',rel:'noopener noreferrer'},'💬 WhatsApp'):null,h('button.btn.admin-journey-btn',{type:'button',onclick:()=>openUserJourney(x)},'🧭 Ver jornada'))
+          h('div.admin-user-contact',x.phone?h('small',`WhatsApp: ${x.phone}`):h('small','WhatsApp não cadastrado'),wa?h('a.btn.admin-whatsapp-btn',{href:wa,target:'_blank',rel:'noopener noreferrer'},'💬 WhatsApp'):null,h('button.btn.admin-journey-btn',{type:'button','aria-haspopup':'dialog',onclick:e=>openUserJourney(x,e.currentTarget)},'🧭 Ver jornada'))
         )),
         h('div.admin-user-facts',
           h('div',h('small','CADASTRO'),h('b',dateTime(x.created_at))),
@@ -822,14 +851,14 @@ async function userActivity(root) {
         metric('Tempo médio',duration(avg),'média por sessão')
       ),
       acquisitionCard,
-      h('section.admin-card.admin-activity-help',h('div.admin-card-head',h('h3','Como interpretar esta aba'),h('button.admin-help-btn',{type:'button',onclick:()=>showAdminHelp('Usuários e jornada',[
+      h('section.admin-card.admin-activity-help',h('div.admin-card-head',h('h3','Como interpretar esta aba'),h('button.admin-help-btn',{type:'button','aria-label':'Como interpretar esta aba','aria-haspopup':'dialog',onclick:e=>showAdminHelp('Usuários e jornada',[
         'Origem inicial','Canal identificado no cadastro ou no primeiro toque autenticado: Google, TikTok, Facebook, YouTube e outros.',
         'Campanha','Valor UTM da campanha quando o link de divulgação contém utm_campaign.',
         'Etapa','Mostra o ponto mais avançado conhecido da jornada: cadastro, ativação, teste, checkout ou pagante.',
         'Risco de abandono','Usuário ainda não ativado e sem atividade recente, ou que ficou 7+ dias sem voltar. É um sinal operacional, não uma certeza.',
         'Conversão por origem','Compara quantos usuários cada canal trouxe e quantos chegaram à ativação ou pagamento.',
         'Privacidade','A tela usa somente metadados de produto, aquisição e assinatura. Não exibe saldos, compras, dívidas, renda ou outros valores financeiros pessoais.'
-      ])},'?')),h('p.admin-note','Use “Ver jornada” para entender o caminho individual sem acessar dados financeiros da pessoa.')),
+      ],e.currentTarget)},'?')),h('p.admin-note','Use “Ver jornada” para entender o caminho individual sem acessar dados financeiros da pessoa.')),
       controls,filterPanel,list
     );renderRows();
   } catch (e) { clear(root); root.append(empty(e?.message)); }
@@ -858,12 +887,12 @@ export function renderAdmin(root) {
   let current = 'overview';
   let simpleMode = true;
 
-  const glossary = h('button.btn.admin-glossary-btn', { type: 'button', onclick: () => showAdminHelp('Como ler a Administração', [
+  const glossary = h('button.btn.admin-glossary-btn', { type: 'button', 'aria-haspopup':'dialog', onclick: e => showAdminHelp('Como ler a Administração', [
     'Comece pelo Resumo', 'Olhe primeiro Visitantes, Cadastros, Pagantes, Receita e Churn. Esses números contam a história principal do negócio.',
     'Depois procure o gargalo', 'Se há visitantes mas poucos cadastros, melhore a apresentação. Se há cadastros mas poucos pagantes, investigue produto, preço e checkout. Se há pagantes mas muitos cancelamentos, investigue retenção.',
     'Não decida por um número isolado', 'Compare períodos semelhantes e espere volume suficiente antes de concluir que uma mudança funcionou.',
     'Modo simples', 'Mostra apenas as áreas essenciais para administrar o Bivvo. O modo completo libera SEO, audiência e análises mais avançadas.'
-  ]) }, '📘 Como entender esta tela');
+  ], e.currentTarget) }, '📘 Como entender esta tela');
 
   const modeBtn = h('button.btn.admin-mode-btn', { type: 'button' });
   const refreshTabs = () => {

@@ -3,7 +3,7 @@ import {recurringMonthValue,setRecurringMonthValue} from '../recurring-values.js
 import {categoryPicker} from '../category-picker.js';
 import {requestQuote,applyQuote,quoteLabel,normalizeTicker} from '../market-quotes.js';
 /* Bivvo — formulários e folhas de detalhe. Toda gravação passa por store.commit. */
-import { h, money, money0, parseMoney, parseDecimal, round2, today, addDays, ymOf, monthName, monthLabel, uid, num, shortDate, dayLabel, addMonthsYM, haptic, debounce, splitInstallments } from '../util.js';
+import { h, money, money0, parseFraction, fractionInput, changesLinkedDeposit, parseInterest, validAmount, parseMoney, round2, today, addDays, ymOf, monthName, monthLabel, uid, num, shortDate, dayLabel, addMonthsYM, haptic, debounce, splitInstallments } from '../util.js';
 import * as store from '../store.js';
 import * as F from '../finance.js';
 import { openSheet, confirmSheet, toast, segmented, field, catIcon } from '../ui.js';
@@ -22,8 +22,8 @@ const S = () => store.getState();
 export function moneyInput(value, opts = {}) {
   const el = h('input.input' + (opts.big ? '.amount-input' : ''), { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: opts.placeholder || '0,00', 'aria-label': opts.label || 'Valor' });
   if (value) el.value = num(value).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  el.addEventListener('blur', () => { const v = parseMoney(el.value); el.value = v ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''; });
-  el.getValue = () => round2(parseMoney(el.value));
+  el.addEventListener('blur', () => { if (!validAmount(el.value)) return; const v = parseMoney(el.value); el.value = v ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''; });
+  el.getValue = () => validAmount(el.value) ? round2(parseMoney(el.value)) : 0;
   return el;
 }
 function select(options, value, label) {
@@ -126,12 +126,12 @@ export function openTxForm({ mode, tx, preset = {} } = {}) {
   const loan = {
     person: h('input.input', { value: tx?.loanPerson || '', placeholder: 'Nome', maxLength: 60 }),
     principal: moneyInput(tx?.loanPrincipal, { label: 'Valor emprestado' }),
-    rate: h('input.input', { type: 'text', inputmode: 'decimal', value: tx?.loanInterestInput ?? '', placeholder: 'Ex.: 10' }),
+    rate: h('input.input', { type: 'text', inputmode: 'decimal', value: fractionInput(tx?.loanInterestInput), placeholder: 'Ex.: 10' }),
     mode: select([{ value: 'percent', label: 'Percentual (%)' }, { value: 'fixed', label: 'Valor fixo (R$)' }], tx?.loanInterestMode || 'percent', 'Tipo de juros'),
     due: h('input.input', { type: 'date', value: tx?.loanDue || '' }),
     action: select([{ value: 'open', label: 'Em aberto' }, { value: 'settled', label: 'Quitou tudo' }, { value: 'interest_only', label: 'Pagou só os juros' }], tx?.loanAction || 'open', 'Situação')
   };
-  const loanCalc = () => { const p = loan.principal.getValue(), r = parseMoney(loan.rate.value); const i = loan.mode.value === 'fixed' ? r : round2(p * r / 100); return { p, i: round2(i), total: round2(p + i) }; };
+  const loanCalc = () => { const p = loan.principal.getValue(), r = parseInterest(loan.rate.value,loan.mode.value); const i = loan.mode.value === 'fixed' ? r : round2(p * r / 100); return { p, i: round2(i), total: round2(p + i) }; };
   const loanOut = h('p.calc');
   const loanBox = h('div.subform', h('p.sub-title', 'Empréstimo'), field('Pessoa', loan.person), h('div.row2', field('Valor emprestado', loan.principal), field('Juros', loan.rate)), h('div.row2', field('Tipo de juros', loan.mode), field('Vencimento', loan.due)), field('Situação', loan.action), loanOut);
   const refreshLoan = () => { const c = loanCalc(); loanOut.textContent = c.p ? `Juros ${money(c.i)} · total a receber ${money(c.total)}` : ''; };
@@ -198,7 +198,7 @@ export function openTxForm({ mode, tx, preset = {} } = {}) {
     if (!d) { msg.textContent = 'Dê um nome ao lançamento.'; desc.focus(); return; }
     if (preset.requireDate && (!dt || dt>today() || !Number.isFinite(Date.parse(dt)))) { msg.textContent='Informe a data da compra.';date.querySelector('input').focus();return; }
     const cat = st.cat || (company?(st.mode==='income'?'Outras receitas':'Outras despesas'):'Outros');
-    if (st.mode === 'income' && cat === 'Juros / Empréstimo' && !(loanCalc().p > 0)) { msg.textContent = 'Informe o valor emprestado.'; return; }
+    if (st.mode === 'income' && cat === 'Juros / Empréstimo' && (!(loanCalc().p > 0) || !(parseInterest(loan.rate.value,loan.mode.value) >= 0))) { msg.textContent = 'Revise o valor emprestado e os juros.'; return; }
     let feedback = '';
     store.commit(s => {
       store.learnCategory(s, d, cat);
@@ -226,7 +226,7 @@ export function openTxForm({ mode, tx, preset = {} } = {}) {
       /* empréstimo */
       if (base.type === 'income' && cat === 'Juros / Empréstimo') {
         const c = loanCalc(), action = loan.action.value;
-        Object.assign(base, { isLoan: true, loanPerson: loan.person.value.trim(), loanPrincipal: c.p, loanInterestMode: loan.mode.value, loanInterestInput: parseMoney(loan.rate.value), loanInterestValue: c.i, loanTotal: c.total, loanDue: loan.due.value || dt, loanAction: action });
+        Object.assign(base, { isLoan: true, loanPerson: loan.person.value.trim(), loanPrincipal: c.p, loanInterestMode: loan.mode.value, loanInterestInput: parseInterest(loan.rate.value,loan.mode.value), loanInterestValue: c.i, loanTotal: c.total, loanDue: loan.due.value || dt, loanAction: action });
         if (action === 'settled') { base.value = c.total; base.status = 'Pago'; base.loanBalance = 0; }
         else if (action === 'interest_only') {
           base.value = c.i; base.status = 'Pago'; base.loanBalance = c.p;
@@ -671,6 +671,21 @@ async function searchB3(term) {
     return (j.stocks || []).slice(0, 12).map(x => [String(x), '']);
   } catch { const t = term.toUpperCase(); return B3_FALLBACK.filter(([k, n]) => k.includes(t) || n.toUpperCase().includes(t)); }
 }
+// Invalidar antes do debounce impede respostas antigas durante os 300 ms de espera.
+export function createAssetSearch(render, search=searchB3, schedule=debounce) {
+  let version=0;
+  const run=schedule(async (term,id)=>{
+    if(id!==version)return;
+    const list=await search(term);
+    if(id===version)render(list);
+  },300);
+  return value=>{
+    const id=++version,term=value.trim();
+    render([]);
+    if(term.length>=2)run(term,id);
+  };
+}
+
 export async function fetchQuoteDetails(ticker) {
   if(ctx.demo)throw Error('Cotações reais ficam disponíveis na sua conta.');
   return requestQuote(ticker,{token:await cloud.accessToken()});
@@ -681,14 +696,14 @@ export function openInvestmentForm(inv) {
   const originalTicker=normalizeTicker(inv?.name);
   const name = h('input.input', { value: inv?.name || '', maxLength: 40, placeholder: 'Ex.: PETR4, CDB Inter, Tesouro Selic', autocomplete: 'off' });
   const sugg = h('div.chips.scroll.sugg');
-  const qty = h('input.input', { type: 'text', inputmode: 'decimal', value: inv?.quantity || '', placeholder: 'Ex.: 10' });
+  const qty = h('input.input', { type: 'text', inputmode: 'decimal', value: fractionInput(inv?.quantity), placeholder: 'Ex.: 10' });
   const price = moneyInput(inv?.purchasePrice, { label: 'Preço pago por cota' });
   const quoteMsg = h('p.calc', inv ? quoteLabel(inv) : 'Sem cotação consultada. O preço de compra não é uma cotação atual.');
   const currentPrice = moneyInput(inv?.marketPrice, {label:'Cotação por cota (opcional)'});
   let latestQuote=null, quoteRequest=0;
   const value = moneyInput(inv?.costBasis ?? inv?.value, { label: 'Valor aplicado' });
   const yieldType = select(['Pós-fixado', 'Prefixado'], inv?.yieldType || 'Pós-fixado', 'Tipo de rendimento');
-  const rate = h('input.input', { type: 'text', inputmode: 'decimal', value: inv?.yieldRate ?? '', placeholder: 'Ex.: 110' });
+  const rate = h('input.input', { type: 'text', inputmode: 'decimal', value: fractionInput(inv?.yieldRate), placeholder: 'Ex.: 110' });
   const index = select(['CDI', 'SELIC', 'IPCA', 'Outro'], inv?.yieldIndex || 'CDI', 'Indexador');
   const date = h('input.input', { type: 'date', value: inv?.purchaseDate || today() });
   const goal=h('select.input',{'aria-label':'Meta deste investimento'},h('option',{value:''},'Sem meta definida'),store.getState().goals.map(g=>h('option',{value:g.id},g.name)));goal.value=inv?.goalId||'';
@@ -706,12 +721,21 @@ export function openInvestmentForm(inv) {
     market.hidden = !isMarket; fixedInc.hidden = !isFixed; plain.hidden = isMarket || isFixed; valueField.hidden = isMarket;
   };
   paint();
-  const runSearch = debounce(async () => {
-    const t = name.value.trim(); if (t.length < 2) { sugg.replaceChildren(); return; }
-    const list = await searchB3(t);
-    sugg.replaceChildren(...list.map(([k, n]) => h('button.chip', { type: 'button', onclick: () => { name.value = k; sugg.replaceChildren(); getQuote(); } }, k, n ? h('small', n) : null)));
-  }, 300);
-  name.addEventListener('input', ()=>{latestQuote=null;quoteRequest++;currentPrice.value='';quoteMsg.textContent='Consulte ou informe a cotação do novo código.';runSearch();});
+  const updateSuggestions = createAssetSearch(list => {
+    sugg.replaceChildren(...list.map(([k,n]) => h('button.chip', {type:'button', onclick:()=>{
+      updateSuggestions('');
+      name.value=k;
+      resetQuote();
+      getQuote();
+    }}, k, n ? h('small',n) : null)));
+  });
+  function resetQuote() {
+    latestQuote=null;
+    quoteRequest++;
+    currentPrice.value='';
+    quoteMsg.textContent='Consulte ou informe a cotação do novo código.';
+  }
+  name.addEventListener('input',()=>{resetQuote();updateSuggestions(name.value);});
   async function getQuote() {
     const ticker=normalizeTicker(name.value),request=++quoteRequest;if(!ticker)return;
     quoteMsg.textContent='Buscando cotação…';
@@ -732,11 +756,16 @@ export function openInvestmentForm(inv) {
   function save() {
     const t = st.type, isMarket = t === 'Ações' || t === 'Fundos', isFixed = t === 'CDB' || t === 'Renda fixa';
     const nm = (isMarket ? name.value.trim().toUpperCase() : isFixed ? nameFixed.value.trim() : namePlain.value.trim());
-    const q = parseDecimal(qty.value), p = price.getValue();
+    const q = parseFraction(qty.value), p = price.getValue();
     const cost = isMarket ? round2(q * p) : value.getValue();
     if (!nm) { msg.textContent = 'Informe o nome do investimento.'; return; }
     if (!(cost > 0)) { msg.textContent = isMarket ? 'Informe quantidade e preço pago.' : 'Informe o valor aplicado.'; return; }
     if(isMarket&&(!(q>0)||!(p>0)||!Number.isFinite(q)||!Number.isFinite(p))){msg.textContent='Quantidade e preço de compra devem ser positivos.';return;}
+    if(isFixed&&!Number.isFinite(parseFraction(rate.value))){msg.textContent='Revise a taxa de rendimento.';return;}
+    if(changesLinkedDeposit(inv,store.getState().transactions,cost,date.value)){
+      msg.textContent='Este aporte está vinculado ao extrato. Mantenha o valor aplicado e a data da compra.';return;
+    }
+    if(isMarket&&!validAmount(currentPrice.value)){msg.textContent='Revise a cotação.';return;}
     if(isMarket&&currentPrice.value.trim()&&!(parseMoney(currentPrice.value)>0)){msg.textContent='Informe uma cotação positiva ou deixe o campo vazio.';return;}
     store.commit(s => {
       const base = inv ? s.investments.find(x => x.id === inv.id) : { id: uid() };
@@ -749,7 +778,7 @@ export function openInvestmentForm(inv) {
         else if(!sameAsset){delete base.marketPrice;delete base.quoteAt;delete base.quoteSource;delete base.quoteFetchedAt;delete base.quoteError;}
       }
       else { delete base.quantity; delete base.purchasePrice; delete base.marketPrice; }
-      if (isFixed) Object.assign(base, { yieldType: yieldType.value, yieldRate: parseMoney(rate.value), yieldIndex: index.value }); else { delete base.yieldRate; }
+      if (isFixed) Object.assign(base, { yieldType: yieldType.value, yieldRate: parseFraction(rate.value), yieldIndex: index.value }); else { delete base.yieldRate; }
       if (!inv) {
         s.investments.push(base);
         if (fromBalance.input.checked) { const tx = { id: uid(), date: base.purchaseDate, desc: `Aplicação em ${nm}`, cat: 'Investimentos', type: 'expense', kind: 'save', value: cost, status: 'Pago', method: 'Transferência', investmentId: base.id, createdAt: Date.now() }; s.transactions.push(tx); base.txId = tx.id; }

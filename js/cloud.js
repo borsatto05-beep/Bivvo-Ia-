@@ -25,7 +25,29 @@ let scopedResetting = false;
 const statusListeners = new Set();
 let syncState = 'idle';
 let lastConfirmedAt=null;
-export const syncSnapshot=()=>({state:syncState,lastConfirmedAt});
+export const syncSnapshot=()=>({state:syncState,lastConfirmedAt,cacheFailed:store.sessionCacheFailed()});
+
+let warning = null;
+function guardUnsaved(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+function updatePendingWarning(status) {
+  const pending = ['pending','saving','offline','error'].includes(status);
+  if (pending) globalThis.window?.addEventListener?.('beforeunload', guardUnsaved);
+  else globalThis.window?.removeEventListener?.('beforeunload', guardUnsaved);
+  if (!pending || !store.sessionCacheFailed()) {
+    warning?.remove();
+    warning = null;
+    return;
+  }
+  if (warning || !globalThis.document?.body) return;
+  warning = document.createElement('div');
+  warning.setAttribute('role','alert');
+  warning.style.cssText = 'position:fixed;inset:auto 8px calc(8px + env(safe-area-inset-bottom));z-index:9999;padding:10px;border-radius:8px;background:#682600;color:white;text-align:center;font-size:14px;pointer-events:none';
+  warning.textContent = 'Não foi possível guardar as alterações nesta sessão. Mantenha o app aberto até a confirmação na nuvem.';
+  document.body.append(warning);
+}
 
 export const onSyncStatus = fn => {
   statusListeners.add(fn);
@@ -35,6 +57,8 @@ export const onSyncStatus = fn => {
 
 function setStatus(s) {
   syncState = s;
+  if (s === 'saved') store.retrySessionCache(user?.id);
+  updatePendingWarning(s);
   if(s==='saved')lastConfirmedAt=new Date().toISOString();
   if(s==='idle')lastConfirmedAt=null;
   statusListeners.forEach(fn => fn(s));
@@ -507,7 +531,7 @@ export async function loadRemote() {
 }
 
 const schedule = debounce(() => {
-  push().catch(() => {});
+  if (dirty && !pushing) push().catch(() => {});
 }, 900);
 
 store.setPersistHook(() => {

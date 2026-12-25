@@ -103,15 +103,29 @@ export function restoreRecords(groups) {
 /* ---------- cache de sessão (não persiste após fechar o navegador) ---------- */
 const CACHE_KEY = 'bivvo_v10_cache';
 let cacheUser = null;
+let cacheFailed = false;
+export const sessionCacheFailed = () => cacheFailed;
+export function retrySessionCache(userId) {
+  if (cacheFailed && !demo && userId && userId === cacheUser) saveSessionCache(userId);
+}
 function saveSessionCache(userId) {
   if (userId) cacheUser = userId;
   if (!cacheUser) return;
-  try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ uid: cacheUser, payload: serialize() })); } catch { /* quota */ }
+  try {
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ uid: cacheUser, payload: serialize() }));
+    cacheFailed = false;
+  } catch {
+    // Não oferecer uma versão anterior como se fosse a alteração mais recente.
+    cacheFailed = true;
+    try { sessionStorage.removeItem(CACHE_KEY); } catch { /* acesso bloqueado */ }
+  }
 }
 export function readSessionCache(userId) {
+  if (cacheFailed) return null;
   try { const o = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null'); return o && o.uid === userId ? o.payload : null; } catch { return null; }
 }
 export function clearSessionCache() {
+  cacheFailed = false;
   cacheUser = null;
   try {
     sessionStorage.removeItem(CACHE_KEY);

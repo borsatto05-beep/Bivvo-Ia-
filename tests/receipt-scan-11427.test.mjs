@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const root = path.resolve(new URL('..', import.meta.url).pathname);
+const root = path.resolve(import.meta.dirname, '..');
 const scanFn = require(path.join(root, 'netlify/functions/scan-receipt.js'));
 const T = scanFn._test;
 let pass=0, fail=0;

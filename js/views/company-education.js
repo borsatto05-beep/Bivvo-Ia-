@@ -1,6 +1,6 @@
 /* Bivvo Empresa 11.60 — camada didática para quem está começando a empreender.
    Explica conceitos gerenciais; não substitui contabilidade, orientação fiscal ou jurídica. */
-import {h,money,money0,num,parseMoney,parseDecimal,round2} from '../util.js';
+import {h,money,money0,num,parseFraction, validAmount, parseMoney,parseDecimal,round2} from '../util.js';
 import {openSheet} from '../ui.js';
 import {businessGuide} from '../company-metrics.js';
 
@@ -174,24 +174,31 @@ export function openBusinessSimulator(type,defaults={}){
   };
   const d=defs[type];if(!d)return;
   const result=h('div.company-sim-results');let fields=[];
-  const add=(label,value,opt)=>{const f=simulatorInput(label,value,opt);fields.push(f);return f.input;};
+  const add=(label,value,opt)=>{const f=simulatorInput(label,value,opt);if(opt?.suffix==='%')f.input.dataset.fraction='1';fields.push(f);return f.input;};
   let calculate=()=>{};
   if(type==='price'){
     const cost=add('Custo direto + rateio',defaults.cost||0,{hint:'R$ por unidade'}),rate=add('Taxas + impostos + comissão',defaults.ratePct||0,{suffix:'%'}),margin=add('Margem desejada',defaults.marginPct||20,{suffix:'%'});
-    calculate=()=>{const c=parseMoney(cost.value),r=parseMoney(rate.value)/100,m=parseMoney(margin.value)/100,den=1-r-m,price=den>0?c/den:0;result.replaceChildren(simMetric('Preço mínimo sugerido',price?money(price):'—',price?'good':'bad'),simMetric('Custos percentuais',`${(r*100).toFixed(1).replace('.',',')}%`),simMetric('Margem desejada',`${(m*100).toFixed(1).replace('.',',')}%`),h('p.company-sim-explain',den>0?'Esse preço cobre o custo informado, os percentuais e deixa a margem escolhida. Compare também com o valor percebido e o mercado.':'Taxas + margem chegaram a 100% ou mais. Reduza os percentuais para existir um preço calculável.'));};
+    calculate=()=>{const c=parseMoney(cost.value),r=parseFraction(rate.value)/100,m=parseFraction(margin.value)/100,den=1-r-m,price=den>0?c/den:0;result.replaceChildren(simMetric('Preço mínimo sugerido',price?money(price):'—',price?'good':'bad'),simMetric('Custos percentuais',`${(r*100).toFixed(1).replace('.',',')}%`),simMetric('Margem desejada',`${(m*100).toFixed(1).replace('.',',')}%`),h('p.company-sim-explain',den>0?'Esse preço cobre o custo informado, os percentuais e deixa a margem escolhida. Compare também com o valor percebido e o mercado.':'Taxas + margem chegaram a 100% ou mais. Reduza os percentuais para existir um preço calculável.'));};
   }else if(type==='profit'){
     const price=add('Preço de venda',defaults.price||0),cost=add('Custo variável por unidade',defaults.variableCost||0),fixed=add('Rateio fixo por unidade',defaults.fixedAllocation||0),qty=add('Quantidade vendida',defaults.qty||1);
     calculate=()=>{const p=parseMoney(price.value),c=parseMoney(cost.value),f=parseMoney(fixed.value),q=parseDecimal(qty.value),unit=p-c-f,total=unit*q,margin=p>0?unit/p:0;result.replaceChildren(simMetric('Lucro unitário estimado',money(unit),unit>=0?'good':'bad'),simMetric('Lucro no volume',money(total),total>=0?'good':'bad'),simMetric('Margem final',`${(margin*100).toFixed(1).replace('.',',')}%`,margin>0?'good':'bad'),h('p.company-sim-explain','Use essa leitura para comparar itens. Um produto pode vender menos e ainda gerar mais lucro total.'));};
   }else if(type==='breakeven'){
     const fixed=add('Custos/despesas fixas mensais',defaults.fixed||0),margin=add('Margem de contribuição média',defaults.marginPct||20,{suffix:'%'});
-    calculate=()=>{const f=parseMoney(fixed.value),m=parseMoney(margin.value)/100,be=m>0?f/m:0;result.replaceChildren(simMetric('Faturamento para empatar',be?money(be):'—',be?'warn':'bad'),simMetric('Estrutura fixa',money(f)),simMetric('Margem usada',`${(m*100).toFixed(1).replace('.',',')}%`),h('p.company-sim-explain',be?'Acima desse faturamento começa a existir espaço para lucro, desde que as premissas continuem válidas.':'Informe uma margem positiva para calcular.'));};
+    calculate=()=>{const f=parseMoney(fixed.value),m=parseFraction(margin.value)/100,be=m>0?f/m:0;result.replaceChildren(simMetric('Faturamento para empatar',be?money(be):'—',be?'warn':'bad'),simMetric('Estrutura fixa',money(f)),simMetric('Margem usada',`${(m*100).toFixed(1).replace('.',',')}%`),h('p.company-sim-explain',be?'Acima desse faturamento começa a existir espaço para lucro, desde que as premissas continuem válidas.':'Informe uma margem positiva para calcular.'));};
   }else if(type==='discount'){
     const price=add('Preço atual',defaults.price||0),cost=add('Custo variável por unidade',defaults.variableCost||0),disc=add('Desconto que pretende dar',defaults.discountPct||10,{suffix:'%'});
-    calculate=()=>{const p=parseMoney(price.value),c=parseMoney(cost.value),d=parseMoney(disc.value)/100,np=p*(1-d),before=p-c,after=np-c,margin=np>0?after/np:0,loss=before-after;result.replaceChildren(simMetric('Novo preço',money(np)),simMetric('Contribuição após desconto',money(after),after>=0?'good':'bad'),simMetric('Margem após desconto',`${(margin*100).toFixed(1).replace('.',',')}%`,margin>0?'good':'bad'),simMetric('Contribuição perdida/unidade',money(loss),loss>0?'warn':''),h('p.company-sim-explain',after>=0?'O desconto ainda deixa contribuição positiva. Confira se ela continua suficiente para pagar a estrutura fixa.':'Esse desconto faz o item ficar abaixo do custo variável informado.'));};
+    calculate=()=>{const p=parseMoney(price.value),c=parseMoney(cost.value),d=parseFraction(disc.value)/100,np=p*(1-d),before=p-c,after=np-c,margin=np>0?after/np:0,loss=before-after;result.replaceChildren(simMetric('Novo preço',money(np)),simMetric('Contribuição após desconto',money(after),after>=0?'good':'bad'),simMetric('Margem após desconto',`${(margin*100).toFixed(1).replace('.',',')}%`,margin>0?'good':'bad'),simMetric('Contribuição perdida/unidade',money(loss),loss>0?'warn':''),h('p.company-sim-explain',after>=0?'O desconto ainda deixa contribuição positiva. Confira se ela continua suficiente para pagar a estrutura fixa.':'Esse desconto faz o item ficar abaixo do custo variável informado.'));};
   }else if(type==='target'){
     const fixed=add('Custos fixos mensais',defaults.fixed||0),profit=add('Lucro que deseja no mês',defaults.profit||0),margin=add('Margem de contribuição média',defaults.marginPct||20,{suffix:'%'});
-    calculate=()=>{const f=parseMoney(fixed.value),p=parseMoney(profit.value),m=parseMoney(margin.value)/100,target=m>0?(f+p)/m:0;result.replaceChildren(simMetric('Meta de faturamento sugerida',target?money(target):'—',target?'good':'bad'),simMetric('Ponto de equilíbrio',m>0?money(f/m):'—'),simMetric('Lucro desejado',money(p)),h('p.company-sim-explain',target?'Quebre essa meta por semanas, dias e quantidade de vendas. Depois acompanhe margem para não “bater meta” vendendo sem lucro.':'Informe uma margem positiva para calcular.'));};
+    calculate=()=>{const f=parseMoney(fixed.value),p=parseMoney(profit.value),m=parseFraction(margin.value)/100,target=m>0?(f+p)/m:0;result.replaceChildren(simMetric('Meta de faturamento sugerida',target?money(target):'—',target?'good':'bad'),simMetric('Ponto de equilíbrio',m>0?money(f/m):'—'),simMetric('Lucro desejado',money(p)),h('p.company-sim-explain',target?'Quebre essa meta por semanas, dias e quantidade de vendas. Depois acompanhe margem para não “bater meta” vendendo sem lucro.':'Informe uma margem positiva para calcular.'));};
   }
+  const compute=calculate;
+  calculate=()=>{
+    if(fields.some(f=>!validAmount(f.input.value)||(f.input.dataset.fraction && !Number.isFinite(parseFraction(f.input.value))))){
+      result.textContent='Revise o formato dos valores e percentuais.';return;
+    }
+    compute();
+  };
   fields.forEach(f=>{f.input.addEventListener('input',calculate);f.input.addEventListener('change',calculate);});
   const content=h('div.company-simulator',h('div.company-sim-hero',h('span',d.icon),h('div',h('small','SIMULADOR DIDÁTICO'),h('h2',d.title),h('p',d.desc))),h('div.company-sim-form',...fields.map(f=>f.node)),result,h('p.company-lesson-disclaimer','Simulação gerencial. Use como apoio à decisão e valide impostos, custos e obrigações específicas do seu negócio com profissionais responsáveis.'));
   openSheet({wide:true,label:d.title,content});calculate();

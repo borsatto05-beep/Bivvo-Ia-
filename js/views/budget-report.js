@@ -36,7 +36,7 @@ export function budgetReport(ym, s, sm=F.monthSummary(ym,s)) {
       h('p.muted.sm',money(coveredSpent)+' de '+money(limits)+' usados nas categorias com limite.'),
       h('div.budget-list',rows.map(r=>h('div.brow',
         h('div.brow-top',h('span',h('i',{'aria-hidden':'true'},catIcon(r.cat)),r.cat),h('b',money(r.spent)+' / '+money(r.limit))),
-        progress(r.spent,r.limit,r.ratio>=1?'bad':r.ratio>=.8?'warn':'good'),
+        progress(r.spent,r.limit,r.ratio>=1?'bad':r.ratio>=.8?'warn':'good','Orçamento utilizado de '+r.cat),
         h('small.muted',r.left>=0?money(r.left)+' disponível':money(-r.left)+' acima do limite'))))),
       footer:[h('button.btn.primary',{type:'button',onclick:()=>{sheet.close();openBudgetForm();}},'Editar limites')]});
   };

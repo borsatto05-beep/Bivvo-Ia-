@@ -16,9 +16,13 @@ const state={loans:[
 ],loanPayments:[{loanId:'renovado',date:'2026-10-10',interest:10},{loanId:'novembro',date:'2026-10-12',interest:10}]};
 const ctx={month:'2026-10'};
 const money=n=>'R$ '+n;
-const sandbox={console,Date,Math,Number,String,Set,store:{getState:()=>state},ctx,h,money,today:()=>'2026-10-22',round2:n=>Math.round(n*100)/100,ymOf:s=>String(s||'').slice(0,7),diffDays:()=>7,monthLabel:s=>s,monthShort:s=>s,shortDate:s=>s,progressBar:()=>null,donut:()=>null,bars:()=>null,rerender(){}};
+async function checkMonthlyView(){
+const sandbox={console,Date,Math,Number,String,Set,store:{getState:()=>state,isDemo:()=>false,loansEnabled:()=>true},
+  F:{computeFresh:fn=>fn(),balance:()=>0,capitalBalance:()=>0},
+  ...await import('../js/loan-month.js'), ...await import('../js/loan-installments.js'),
+  addMonthsYM:(await import('../js/util.js')).addMonthsYM,ctx,h,money,today:()=>'2026-10-22',round2:n=>Math.round(n*100)/100,ymOf:s=>String(s||'').slice(0,7),diffDays:()=>7,monthLabel:s=>s,monthShort:s=>s,shortDate:s=>s,progressBar:()=>null,donut:()=>null,bars:()=>null,rerender(){}};
 vm.createContext(sandbox);
-const source=readFileSync(__dirname+'/../js/views/loans.js','utf8').replace(/^import .*;\n/gm,'').replace(/^export /gm,'');
+const source=readFileSync(__dirname+'/../js/views/loans.js','utf8').replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'');
 vm.runInContext(source,sandbox);
 function walk(n){return typeof n==='object'?[n,...n.children.flatMap(walk)]:[];}
 function text(n){return typeof n==='object'?n.children.map(text).join(' '):String(n);}
@@ -34,5 +38,16 @@ const filter=nodes.find(n=>n.tag==='select.input.loan-filter');
 filter.value='paid';filter.change();assert.match(text(list),/quitado/);assert(!text(list).includes('novembro'));
 filter.value='overdue';filter.change();assert.match(text(list),/outubro/);assert(!text(list).includes('parcial'));
 ctx.month='2026-11';root=render();const november=walk(root).find(n=>n.tag==='div.loan-list');assert.match(text(november),/novembro/);assert.match(text(november),/renovado/);assert(!text(november).includes('outubro'));
-ctx.month='2026-12';root=render();assert.match(text(walk(root).find(n=>n.tag==='div.loan-list')),/Nenhum empréstimo/);
+ctx.month='2026-12';root=render();assert.match(text(walk(root).find(n=>n.tag==='div.loan-list')),/Nenhum contrato com vencimento em 2026-12/);
+state.loans.push(loan('virada','2027-01-01'));
+walk(root).find(n=>n.props['aria-label']==='Próximo mês').props.onclick();
+assert.equal(ctx.month,'2027-01');
+root=render();
+assert.match(text(walk(root).find(n=>n.tag==='div.loan-list')),/virada/);
+assert.match(text(walk(root).find(n=>n.tag==='div.page-head')),/R\$ 110 a receber em 2027-01/);
+walk(root).find(n=>n.props['aria-label']==='Mês anterior').props.onclick();
+assert.equal(ctx.month,'2026-12');
+assert.doesNotMatch(text(walk(render()).find(n=>n.tag==='div.loan-list')),/virada/);
 console.log('OK: pendentes, renovação, quitação, pagamento parcial, totais, vencidos, navegação, ano e mês vazio.');
+}
+checkMonthlyView().catch(error=>{console.error(error);process.exitCode=1;});

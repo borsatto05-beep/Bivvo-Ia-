@@ -91,7 +91,7 @@ export function renderCards(root) {
   const limit = h('section.card',
     sectionTitle('Limite'),
     h('div.stats', stat('Comprometido', money0(st.used)), stat('Disponível', money0(st.available), null, st.usage > 0.85 ? 'neg' : ''), stat('Limite', money0(card.limit))),
-    progress(st.used, card.limit, st.usage > 0.85 ? 'bad' : st.usage > 0.6 ? 'warn' : ''),
+    progress(st.used, card.limit, st.usage > 0.85 ? 'bad' : st.usage > 0.6 ? 'warn' : '', 'Limite utilizado de ' + card.name),
     h('div.safe-limit.' + safe.tone,
       h('span', 'Bivvo recomenda até'), h('strong', money0(safe.safe)),
       h('small', `Banco disponível: ${money0(safe.available)} · considerando a projeção até ${shortDate(safe.dueDate)}`)),
@@ -113,7 +113,7 @@ export function renderCards(root) {
     act.length ? h('div.list', act.map(x => h('div.inst',
       h('div.inst-top', h('b', x.inst.name), h('button.link.sm.danger-text', { type: 'button', onclick: () => deleteInstallmentGroup(x.inst.id) }, 'Excluir')),
       h('small.muted', `${x.paidCount} de ${x.parts} pagas · ${money(x.part)} por mês · faltam ${money(x.remaining)}`),
-      progress(x.paidCount, x.parts)))) : h('p.muted.sm', 'Nenhuma compra parcelada em andamento.'));
+      progress(x.paidCount, x.parts, '', 'Parcelas pagas de ' + x.inst.name + ' em ' + card.name)))) : h('p.muted.sm', 'Nenhuma compra parcelada em andamento.'));
 
   if(graceBanner)root.append(graceBanner);
   root.append(strip, h('div.cards-grid', h('div.col', invSection, purchases), h('div.col', limit, inst)));

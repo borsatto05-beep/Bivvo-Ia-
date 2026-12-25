@@ -143,11 +143,29 @@ export function askSheet({ title, message, label, type = 'text', inputmode, plac
 
 /* ---------- pequenos componentes ---------- */
 export function segmented(options, value, onChange, cls = '') {
-  const wrap = h('div.seg' + (cls ? '.' + cls : ''), { role: 'tablist' });
-  const paint = v => [...wrap.children].forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  const tabs = cls === 'planning-tabs';
+  const wrap = h('div.seg' + (cls ? '.' + cls : ''), { role: tabs ? 'tablist' : 'group' });
+  const paint = v => [...wrap.children].forEach(b => {
+    const on = b.dataset.v === String(v);
+    b.classList.toggle('on', on);
+    b.setAttribute(tabs ? 'aria-selected' : 'aria-pressed', String(on));
+    if (tabs) b.tabIndex = on ? 0 : -1;
+  });
   for (const o of options) {
-    wrap.append(h('button', { type: 'button', role: 'tab', dataset: { v: o.value }, onclick: () => { haptic(); paint(o.value); onChange(o.value); } }, o.label));
+    wrap.append(h('button', { type: 'button', role: tabs ? 'tab' : null, dataset: { v: o.value }, onclick: () => { haptic(); paint(o.value); onChange(o.value); } }, o.label));
   }
+  wrap.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const buttons = [...wrap.children].filter(b => !b.disabled);
+    const i = buttons.indexOf(e.target);
+    if (i < 0) return;
+    const n = buttons.length;
+    const next = { ArrowLeft: (i+n-1)%n, ArrowRight: (i+1)%n, Home: 0, End: n-1 }[e.key];
+    if (!Number.isInteger(next)) return;
+    e.preventDefault();
+    buttons[next].focus();
+    if (next !== i) buttons[next].click();
+  });
   paint(value);
   wrap.setValue = paint;
   return wrap;
@@ -157,9 +175,10 @@ export function emptyState({ icon = '✨', title, text, action }) {
     action ? h('button.btn.primary.sm', { type: 'button', onclick: action.fn }, action.label) : null);
 }
 export function field(label, input, hint) { return h('label.field', h('span', label), input, hint ? h('small.hint', hint) : null); }
-export function progress(value, max, tone = '') {
+export function progress(value, max, tone = '', label = 'Progresso') {
   const p = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
-  return h('div.bar' + (tone ? '.' + tone : ''), { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(p * 100)) },
+  return h('div.bar' + (tone ? '.' + tone : ''), { role: 'progressbar', 'aria-label': label,
+    'aria-valuetext': max > 0 ? (100 * value / max).toLocaleString('pt-BR', {maximumFractionDigits: 2}) + '%' : 'Sem referência', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(p * 100)) },
     h('i', { vars: { '--p': (p * 100).toFixed(1) + '%' } }));
 }
 export function sectionTitle(title, action) {
